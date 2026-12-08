@@ -1,0 +1,5 @@
+@startuml
+class Level
+class Recording
+Level "1" -- "0..*" Recording
+@enduml
