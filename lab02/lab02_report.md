@@ -25,7 +25,7 @@
 | `Playthrough` | клас | завершене проходження для повтору та публікації |
 | `UserAccount` | клас | обліковий запис і роль користувача |
 
-Переліки `SessionStatus`, `CommandType`, `PublicationStatus` та `UserRole` задають допустимі значення атрибутів. Координати й час подано цілими числами (позиція та номер такту), щоб результат симуляції не залежав від округлення чи системного годинника.
+Переліки `SessionStatus`, `CommandType`, `PublicationStatus` та `UserRole` задають допустимі значення атрибутів. `SessionStatus` має значення `Ready`, `Running`, `Paused`, `RoundFinished`, `Completed`, `Failed`. Координати й час подано цілими числами (позиція та номер такту), щоб результат симуляції не залежав від округлення чи системного годинника.
 
 ### 3.2. Діаграма класів
 Файл: [lab02_classes.puml](lab02_classes.puml)
@@ -39,6 +39,7 @@ skinparam ranksep 90
 enum SessionStatus {
   Ready
   Running
+  Paused
   RoundFinished
   Completed
   Failed
@@ -101,9 +102,13 @@ class GameSession {
   -roundNumber: int
   +start(): void
   +advanceTick(): void
+  +pause(): void
+  +resume(): void
   +restartRound(): void
   +finishRound(): Recording
   +complete(): Playthrough
+  +prepareNextRound(): void
+  +fail(): void
   +computeChecksum(): String
   +verifyChecksum(expected: String): boolean
 }
@@ -186,7 +191,7 @@ UserAccount ..> UserRole
 @enduml
 ```
 
-Операцію `step` оголошено абстрактною: персонаж гравця бере дію з вводу, а клон із запису. `Verifiable` реалізують `GameSession` і `Playthrough`, не повʼязані спадкуванням. Операція `close` має пакетну видимість, бо запис закривають лише класи симуляції. Пунктирні залежності `..>` показують, які переліки використовують класи: `GameSession` — `SessionStatus`, `PlayerCharacter`, `Recording` і `TimedCommand` — `CommandType`, `Playthrough` — `PublicationStatus`, `UserAccount` — `UserRole`. Операція `TimedCommand.isExecutedAt` перевіряє, чи належить команда заданому такту, і використовується під час вибірки команд запису.
+Операцію `step` оголошено абстрактною: персонаж гравця бере дію з вводу, а клон із запису. `Verifiable` реалізують `GameSession` і `Playthrough`, не повʼязані спадкуванням. Операція `close` має пакетну видимість, бо запис закривають лише класи симуляції. Пунктирні залежності `..>` показують, які переліки використовують класи: `GameSession` — `SessionStatus`, `PlayerCharacter`, `Recording` і `TimedCommand` — `CommandType`, `Playthrough` — `PublicationStatus`, `UserAccount` — `UserRole`. Операція `TimedCommand.isExecutedAt` перевіряє, чи належить команда заданому такту, і використовується під час вибірки команд запису. Операції `pause`, `resume`, `prepareNextRound`, `fail` та значення `Paused` переліку `SessionStatus` додано під час побудови діаграми станів ([lab05](../lab05/lab05_report.md)).
 
 ### 3.3. Обґрунтування відношень «ціле-частина»
 
@@ -205,10 +210,11 @@ UserAccount ..> UserRole
 
 | Варіант використання | Класи та операції |
 |---|---|
-| UC1 Пройти рівень | `GameSession.start()`, `advanceTick()`, `finishRound()`, `complete()`; `Level.isGoal()` |
+| UC1 Пройти рівень | `GameSession.start()`, `advanceTick()`, `finishRound()`, `complete()`, `prepareNextRound()`, `fail()`; `Level.isGoal()` |
 | UC2 Записати часові команди | `PlayerCharacter.readInput()`, `Recording.addCommand()`, `TimedCommand` |
 | UC3 Відтворити дії клонів | `Clone.step()`, `Recording.commandsAt()`, `TimedCommand.isExecutedAt()` |
 | UC4 Перезапустити раунд | `GameSession.restartRound()`, `SimulationEntity.resetTo()` |
+| Призупинення раунду (немає в UC1–UC10) | `GameSession.pause()`, `resume()`, значення `SessionStatus.Paused` |
 | UC5 Переглянути повтор | `Playthrough.replay()` |
 | UC6 Перевірити детермінованість | `Verifiable.computeChecksum()`, `verifyChecksum()` |
 | UC7 Увійти в обліковий запис | `UserAccount.signIn()` |
@@ -216,7 +222,7 @@ UserAccount ..> UserRole
 | UC9 Редагувати рівень | `UserAccount.canEditLevels()`, `Level.placeTile()` |
 | UC10 Модерувати публікації | `UserAccount.canModerate()`, `Playthrough.hide()` |
 
-Сервіс автентифікації є зовнішньою системою, тому окремого класу не має: у моделі збережено лише ідентифікатор `externalSubjectId`.
+Призупинення раунду не передбачено жодним варіантом використання lab01: `pause()`, `resume()` і `Paused` додано в lab05 для історії `[H]` діаграми станів. Сервіс автентифікації є зовнішньою системою, тому окремого класу не має: у моделі збережено лише ідентифікатор `externalSubjectId`.
 
 ## 4. Узгодженість з попередніми лабами
 
@@ -229,7 +235,9 @@ UserAccount ..> UserRole
 | Ліміт часу та клонів | lab01, UC1 | `roundTickLimit`, `cloneLimit` |
 
 ## 5. Використання ШІ
-Початкову чернетку структури класів і код PlantUML було підготовлено за допомогою ШІ-асистента (Claude, Anthropic). Після цього я перевірив структуру класів. Клас `TimedCommand` мав лише два гетери, тому я розширив його операцією `isExecutedAt(tick: int): boolean` та додав на діаграму явні залежності класів від переліків (зокрема `Recording ..> CommandType`).
+Я використав ШІ для чернетки структури класів, коду PlantUML і словника моделі. Після перевірки я побачив, що клас `TimedCommand` має лише два гетери й не описує вибірку команд за тактом, тому розширив його операцією `isExecutedAt(tick: int): boolean`. Також додав на діаграму явні залежності класів від переліків (наприклад, `Recording ..> CommandType`), щоб було видно, де використовується кожен перелік.
+
+Операції `pause()`, `resume()`, `prepareNextRound()`, `fail()` та значення `Paused` я додав у модель пізніше, під час lab05 (див. п. 3.2).
 
 ## 6. Висновки
 Модель містить інтерфейс, абстрактний клас і вісім конкретних класів, які покривають усі десять варіантів використання. Незавершене проходження (`GameSession`) відокремлено від завершеного (`Playthrough`), оскільки вони мають різний життєвий цикл. Ролі акторів змодельовано переліком, а не ієрархією класів, бо вони відрізняються лише правами доступу.

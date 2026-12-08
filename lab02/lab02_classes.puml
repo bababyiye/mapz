@@ -6,6 +6,7 @@ skinparam ranksep 90
 enum SessionStatus {
   Ready
   Running
+  Paused
   RoundFinished
   Completed
   Failed
@@ -68,9 +69,13 @@ class GameSession {
   -roundNumber: int
   +start(): void
   +advanceTick(): void
+  +pause(): void
+  +resume(): void
   +restartRound(): void
   +finishRound(): Recording
   +complete(): Playthrough
+  +prepareNextRound(): void
+  +fail(): void
   +computeChecksum(): String
   +verifyChecksum(expected: String): boolean
 }

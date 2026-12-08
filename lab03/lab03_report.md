@@ -125,7 +125,7 @@ Client -( IAuth
 | Компонент | Класи Lab 02 | Надає | Потребує |
 |---|---|---|---|
 | `DesktopClient` | — (інтерфейс користувача) | — | `ISimulation`, `IReplay`, `ILevelCatalog`, `IPublication`, `IAccount`, `IAuth` |
-| `SimulationCore` | `GameSession`, `SimulationEntity`, `PlayerCharacter`, `Clone`, `Recording`, `TimedCommand`, `Verifiable` | `ISimulation`, `IReplay` | `ILevelCatalog` |
+| `SimulationCore` | `GameSession`, `SimulationEntity`, `PlayerCharacter`, `Clone`, `Recording`, `TimedCommand`, `Playthrough` (створення та повтор), `Verifiable` | `ISimulation`, `IReplay` | `ILevelCatalog` |
 | `LevelManagement` | `Level` | `ILevelCatalog` | — |
 | `PublicationService` | `Playthrough` (публікація та модерація) | `IPublication` | `IReplay`, `ILevelCatalog`, `IAccount`, `IPlaythroughStore` |
 | `AccountService` | `UserAccount` | `IAccount` | `IAuth` |
@@ -134,7 +134,7 @@ Client -( IAuth
 
 | Інтерфейс компонента | Зміст |
 |---|---|
-| `ISimulation` | `start`, `advanceTick`, `restartRound`, `finishRound`, `complete`, `readInput` |
+| `ISimulation` | `start`, `advanceTick`, `pause`, `resume`, `restartRound`, `finishRound`, `complete`, `prepareNextRound`, `fail`, `readInput` |
 | `IReplay` | `replay`, `computeChecksum`, `verifyChecksum` |
 | `ILevelCatalog` | доступ до `Level`, `placeTile`, `isGoal` |
 | `IPublication` | `publish`, `hide` |
@@ -142,7 +142,7 @@ Client -( IAuth
 | `IPlaythroughStore` | збереження та читання проходжень і записів |
 | `IAuth` | отримання та підтвердження токена |
 
-Інтерфейси компонентів є архітектурними контрактами і не додають нових типів до діаграми класів. Клас `Playthrough` використовується двома компонентами: `SimulationCore` створює та відтворює проходження, а `PublicationService` керує його публікацією. Симуляцію відокремлено від клієнта, щоб клієнт і сервер перевіряли контрольну суму тим самим кодом.
+Інтерфейси компонентів є архітектурними контрактами і не додають нових типів до діаграми класів. Операції `pause`, `resume`, `prepareNextRound` та `fail` додано до `ISimulation` разом з відповідними операціями `GameSession` у lab05. Клас `Playthrough` використовується двома компонентами: `SimulationCore` створює та відтворює проходження, а `PublicationService` керує його публікацією. Симуляцію відокремлено від клієнта, щоб клієнт і сервер перевіряли контрольну суму тим самим кодом.
 
 ### 3.3. Діаграма розгортання
 Файл: [lab03_deployment.puml](lab03_deployment.puml)
@@ -211,13 +211,17 @@ AppServer -- AuthNode : HTTPS
 | UC5, UC6, UC8 | lab01 | `SimulationCore` розміщено на клієнті та сервері |
 | UC7, `AuthService` | lab01 | виділено `AccountService` та зовнішній вузол `AuthProvider` |
 | UC9 | lab01 | виділено `LevelManagement`; поширення нових рівнів на сервер залишено відкритим питанням |
+| `GameSession` | lab02, lab05 | `ISimulation` доповнено операціями `pause`, `resume`, `prepareNextRound`, `fail`; знімок `session1` лишається коректним (`status = Running`) |
 
 ## 5. Використання ШІ
-Моделі та текст звіту підготовлено ШІ-асистентом (Claude, Anthropic) за запитом виконати наступну лабораторну роботу. Після першої генерації та перегляду рендерів асистент уніс такі уточнення:
+Я використав ШІ для чернеток трьох діаграм і тексту звіту. Після перегляду відрендерених діаграм я виявив і виправив такі недоліки:
 
-- додав на серверний вузол артефакт `levels/*.json`, без якого сервер не мав би даних для повторної симуляції;
-- прибрав із карти `tiles` зайвий символ, не узгоджений з координатами персонажа;
-- замінив залежність клієнта від `AuthService` на потрібний інтерфейс `IAuth`.
+- на серверний вузол додав артефакт `levels/*.json`, без якого сервер не мав би даних для повторної симуляції;
+- з карти `tiles` прибрав зайвий символ, не узгоджений з координатами персонажа;
+- залежність клієнта від `AuthService` замінив на потрібний інтерфейс `IAuth`;
+- збільшив відступи між компонентами, бо лінії звʼязків накладалися.
+
+Вибір PostgreSQL та опис прогалини з доставкою рівнів на сервер я прийняв без змін.
 
 ## 6. Висновки
 Знімок обʼєктів показав, що модель Lab 02 допускає одночасне керування персонажем і відтворення запису клоном без порушення множинностей. Система поділена на шість власних компонентів і одну зовнішню службу, розміщені на чотирьох основних вузлах. Виявлено прогалину: модель не описує, як рівень автора потрапляє на сервер перевірки.
