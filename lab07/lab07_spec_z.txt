@@ -1,0 +1,237 @@
+Лабораторна робота №7. Z-специфікація фрагмента системи «Clone Army»:
+управління раундами сеансу, лімітами тактів і клонів, записами та проходженням.
+Символи — Unicode.
+
+[SESSION, LEVEL, RECORDING, CLONE, PLAYTHROUGH]
+
+SessionStatus ::= ready | running | paused | roundFinished | completed | failed
+
+GoalStatus ::= goalYes | goalNo
+
+Response ::= ok | notRunning | goalAlreadyReached | tickLimitReached | unknownSession
+
+│ minTickLimit, maxTickLimit, maxCloneLimit : ℕ₁
+├──────────────────────────────────────────────────
+│ minTickLimit = 1
+│ maxTickLimit = 3600
+│ maxCloneLimit = 10
+
+┌─ SimulationState ───────────────────────────────────────────────────────────────
+│ roundTickLimit : LEVEL ⇸ minTickLimit .. maxTickLimit
+│ cloneLimit     : LEVEL ⇸ 0 .. maxCloneLimit
+│ sessionLevel   : SESSION ⇸ LEVEL
+│ status         : SESSION ⇸ SessionStatus
+│ currentTick    : SESSION ⇸ ℕ
+│ roundNumber    : SESSION ⇸ ℕ₁
+│ goalReached    : ℙ SESSION
+│ activeRec      : SESSION ⤔ RECORDING
+│ closedRecs     : RECORDING ⇸ SESSION
+│ cloneRec       : CLONE ⤔ RECORDING
+│ playthrough    : SESSION ⤔ PLAYTHROUGH
+├─────────────────────────────────────────────────────────────────────────────────
+│ dom roundTickLimit = dom cloneLimit
+│ dom sessionLevel = dom status ∧ dom currentTick = dom status ∧ dom roundNumber = dom status
+│ ran sessionLevel ⊆ dom roundTickLimit
+│ goalReached ⊆ dom status
+│ dom activeRec = { s : dom status | status s ∈ {running, paused} }
+│ ran activeRec ∩ dom closedRecs = ∅
+│ ran closedRecs ⊆ dom status
+│ ran cloneRec ⊆ dom closedRecs
+│ dom playthrough = { s : dom status | status s = completed }
+│ ∀ s : dom status • currentTick s ≤ roundTickLimit (sessionLevel s) ∧ roundNumber s ≤ cloneLimit (sessionLevel s) + 1
+│ ∀ s : dom status • status s = ready ⇒ currentTick s = 0 ∧ s ∉ goalReached
+│ ∀ s : dom status • #{ c : dom cloneRec | closedRecs (cloneRec c) = s } = roundNumber s - 1
+│ ∀ s : dom status • status s ∈ {ready, running, paused} ⇒ #{ r : dom closedRecs | closedRecs r = s } = roundNumber s - 1
+│ ∀ s : dom status • status s ∈ {roundFinished, completed, failed} ⇒ #{ r : dom closedRecs | closedRecs r = s } = roundNumber s
+│ ∀ s : dom status • status s = completed ⇒ s ∈ goalReached
+│ ∀ s : dom status • status s = failed ⇒ s ∉ goalReached ∧ roundNumber s > cloneLimit (sessionLevel s)
+└─────────────────────────────────────────────────────────────────────────────────
+
+┌─ InitSimulationState ───────────────────────────────────────────────────────────
+│ SimulationState'
+├─────────────────────────────────────────────────────────────────────────────────
+│ roundTickLimit' = ∅ ∧ cloneLimit' = ∅
+│ sessionLevel' = ∅ ∧ status' = ∅ ∧ currentTick' = ∅ ∧ roundNumber' = ∅
+│ goalReached' = ∅ ∧ activeRec' = ∅ ∧ closedRecs' = ∅
+│ cloneRec' = ∅ ∧ playthrough' = ∅
+└─────────────────────────────────────────────────────────────────────────────────
+
+┌─ StartRound ────────────────────────────────────────────────────────────────────
+│ ΔSimulationState
+│ s? : SESSION
+│ r? : RECORDING
+├─────────────────────────────────────────────────────────────────────────────────
+│ s? ∈ dom status
+│ status s? = ready
+│ r? ∉ ran activeRec ∪ dom closedRecs
+│ status' = status ⊕ {s? ↦ running}
+│ activeRec' = activeRec ∪ {s? ↦ r?}
+│ roundTickLimit' = roundTickLimit ∧ cloneLimit' = cloneLimit
+│ sessionLevel' = sessionLevel ∧ currentTick' = currentTick ∧ roundNumber' = roundNumber
+│ goalReached' = goalReached ∧ closedRecs' = closedRecs
+│ cloneRec' = cloneRec ∧ playthrough' = playthrough
+└─────────────────────────────────────────────────────────────────────────────────
+
+┌─ AdvanceTick ───────────────────────────────────────────────────────────────────
+│ ΔSimulationState
+│ s? : SESSION
+│ reached? : GoalStatus
+│ newTick! : ℕ
+├─────────────────────────────────────────────────────────────────────────────────
+│ s? ∈ dom status
+│ status s? = running
+│ s? ∉ goalReached
+│ currentTick s? < roundTickLimit (sessionLevel s?)
+│ newTick! = currentTick s? + 1
+│ currentTick' = currentTick ⊕ {s? ↦ newTick!}
+│ reached? = goalYes ⇒ goalReached' = goalReached ∪ {s?}
+│ reached? = goalNo ⇒ goalReached' = goalReached
+│ roundTickLimit' = roundTickLimit ∧ cloneLimit' = cloneLimit
+│ sessionLevel' = sessionLevel ∧ status' = status ∧ roundNumber' = roundNumber
+│ activeRec' = activeRec ∧ closedRecs' = closedRecs
+│ cloneRec' = cloneRec ∧ playthrough' = playthrough
+└─────────────────────────────────────────────────────────────────────────────────
+
+┌─ FinishRound ───────────────────────────────────────────────────────────────────
+│ ΔSimulationState
+│ s? : SESSION
+│ r! : RECORDING
+├─────────────────────────────────────────────────────────────────────────────────
+│ s? ∈ dom status
+│ status s? = running
+│ s? ∈ goalReached ∨ currentTick s? = roundTickLimit (sessionLevel s?)
+│ r! = activeRec s?
+│ activeRec' = {s?} ⩤ activeRec
+│ closedRecs' = closedRecs ∪ {r! ↦ s?}
+│ status' = status ⊕ {s? ↦ roundFinished}
+│ roundTickLimit' = roundTickLimit ∧ cloneLimit' = cloneLimit
+│ sessionLevel' = sessionLevel ∧ currentTick' = currentTick ∧ roundNumber' = roundNumber
+│ goalReached' = goalReached ∧ cloneRec' = cloneRec ∧ playthrough' = playthrough
+└─────────────────────────────────────────────────────────────────────────────────
+
+┌─ PrepareNextRound ──────────────────────────────────────────────────────────────
+│ ΔSimulationState
+│ s? : SESSION
+│ c? : CLONE
+│ r! : RECORDING
+├─────────────────────────────────────────────────────────────────────────────────
+│ s? ∈ dom status
+│ status s? = roundFinished
+│ s? ∉ goalReached
+│ roundNumber s? ≤ cloneLimit (sessionLevel s?)
+│ c? ∉ dom cloneRec
+│ r! ∈ dom closedRecs ∧ closedRecs r! = s? ∧ r! ∉ ran cloneRec
+│ cloneRec' = cloneRec ∪ {c? ↦ r!}
+│ status' = status ⊕ {s? ↦ ready}
+│ currentTick' = currentTick ⊕ {s? ↦ 0}
+│ roundNumber' = roundNumber ⊕ {s? ↦ roundNumber s? + 1}
+│ roundTickLimit' = roundTickLimit ∧ cloneLimit' = cloneLimit
+│ sessionLevel' = sessionLevel ∧ goalReached' = goalReached
+│ activeRec' = activeRec ∧ closedRecs' = closedRecs ∧ playthrough' = playthrough
+└─────────────────────────────────────────────────────────────────────────────────
+
+┌─ RestartRound ──────────────────────────────────────────────────────────────────
+│ ΔSimulationState
+│ s? : SESSION
+│ discarded! : RECORDING
+├─────────────────────────────────────────────────────────────────────────────────
+│ s? ∈ dom status
+│ status s? ∈ {running, paused}
+│ discarded! = activeRec s?
+│ activeRec' = {s?} ⩤ activeRec
+│ status' = status ⊕ {s? ↦ ready}
+│ currentTick' = currentTick ⊕ {s? ↦ 0}
+│ goalReached' = goalReached ∖ {s?}
+│ roundTickLimit' = roundTickLimit ∧ cloneLimit' = cloneLimit
+│ sessionLevel' = sessionLevel ∧ roundNumber' = roundNumber
+│ closedRecs' = closedRecs ∧ cloneRec' = cloneRec ∧ playthrough' = playthrough
+└─────────────────────────────────────────────────────────────────────────────────
+
+┌─ CompleteSession ───────────────────────────────────────────────────────────────
+│ ΔSimulationState
+│ s? : SESSION
+│ p? : PLAYTHROUGH
+├─────────────────────────────────────────────────────────────────────────────────
+│ s? ∈ dom status
+│ status s? = roundFinished
+│ s? ∈ goalReached
+│ p? ∉ ran playthrough
+│ status' = status ⊕ {s? ↦ completed}
+│ playthrough' = playthrough ∪ {s? ↦ p?}
+│ roundTickLimit' = roundTickLimit ∧ cloneLimit' = cloneLimit
+│ sessionLevel' = sessionLevel ∧ currentTick' = currentTick ∧ roundNumber' = roundNumber
+│ goalReached' = goalReached ∧ activeRec' = activeRec
+│ closedRecs' = closedRecs ∧ cloneRec' = cloneRec
+└─────────────────────────────────────────────────────────────────────────────────
+
+┌─ RemainingRounds ───────────────────────────────────────────────────────────────
+│ ΞSimulationState
+│ s? : SESSION
+│ remRounds! : ℕ
+│ remTicks! : ℕ
+│ clones! : ℙ CLONE
+├─────────────────────────────────────────────────────────────────────────────────
+│ s? ∈ dom status
+│ remTicks! = roundTickLimit (sessionLevel s?) - currentTick s?
+│ remRounds! = (cloneLimit (sessionLevel s?) + 1) - roundNumber s?
+│ clones! = { c : dom cloneRec | closedRecs (cloneRec c) = s? }
+└─────────────────────────────────────────────────────────────────────────────────
+
+┌─ NotRunningError ───────────────────────────────────────────────────────────────
+│ ΞSimulationState
+│ s? : SESSION
+│ reached? : GoalStatus
+│ newTick! : ℕ
+│ resp! : Response
+├─────────────────────────────────────────────────────────────────────────────────
+│ s? ∈ dom status
+│ status s? ≠ running
+│ newTick! = currentTick s?
+│ resp! = notRunning
+└─────────────────────────────────────────────────────────────────────────────────
+
+┌─ GoalAlreadyReachedError ───────────────────────────────────────────────────────
+│ ΞSimulationState
+│ s? : SESSION
+│ reached? : GoalStatus
+│ newTick! : ℕ
+│ resp! : Response
+├─────────────────────────────────────────────────────────────────────────────────
+│ s? ∈ dom status
+│ status s? = running
+│ s? ∈ goalReached
+│ newTick! = currentTick s?
+│ resp! = goalAlreadyReached
+└─────────────────────────────────────────────────────────────────────────────────
+
+┌─ TickLimitReachedError ─────────────────────────────────────────────────────────
+│ ΞSimulationState
+│ s? : SESSION
+│ reached? : GoalStatus
+│ newTick! : ℕ
+│ resp! : Response
+├─────────────────────────────────────────────────────────────────────────────────
+│ s? ∈ dom status
+│ status s? = running
+│ s? ∉ goalReached
+│ currentTick s? = roundTickLimit (sessionLevel s?)
+│ newTick! = currentTick s?
+│ resp! = tickLimitReached
+└─────────────────────────────────────────────────────────────────────────────────
+
+┌─ UnknownSessionError ───────────────────────────────────────────────────────────
+│ ΞSimulationState
+│ s? : SESSION
+│ reached? : GoalStatus
+│ newTick! : ℕ
+│ resp! : Response
+├─────────────────────────────────────────────────────────────────────────────────
+│ s? ∉ dom status
+│ newTick! = 0
+│ resp! = unknownSession
+└─────────────────────────────────────────────────────────────────────────────────
+
+TickOk ≙ [ resp! : Response | resp! = ok ]
+
+AdvanceTickTotal ≙ (AdvanceTick ∧ TickOk) ∨ NotRunningError ∨ GoalAlreadyReachedError
+                   ∨ TickLimitReachedError ∨ UnknownSessionError
