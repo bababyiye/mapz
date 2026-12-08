@@ -1,0 +1,42 @@
+@startuml
+skinparam componentStyle uml2
+skinparam nodesep 130
+skinparam ranksep 70
+
+component "DesktopClient" as Client
+component "SimulationCore" as Core
+component "LevelManagement" as Levels
+component "PublicationService" as Publication
+component "AccountService" as Account
+component "PlaythroughStore" as Store
+component "AuthService" as Auth <<external>>
+
+() "ISimulation" as ISimulation
+() "IReplay" as IReplay
+() "ILevelCatalog" as ILevelCatalog
+() "IPublication" as IPublication
+() "IAccount" as IAccount
+() "IPlaythroughStore" as IStore
+() "IAuth" as IAuth
+
+ISimulation -- Core
+IReplay -- Core
+ILevelCatalog -- Levels
+IPublication -- Publication
+IAccount -- Account
+IStore -- Store
+IAuth -- Auth
+
+Client -( ISimulation
+Client -( IReplay
+Client -( ILevelCatalog
+Client -( IPublication
+Client -( IAccount
+Core -( ILevelCatalog
+Publication -( IReplay
+Publication -( ILevelCatalog
+Publication -( IAccount
+Publication -( IStore
+Account -( IAuth
+Client -( IAuth
+@enduml

@@ -1,0 +1,34 @@
+@startuml
+node "PlayerComputer" as PC <<device>> {
+  node "Java 21 + JavaFX" as ClientRuntime <<executionEnvironment>> {
+    artifact "desktop-client.jar" as ClientJar
+    artifact "simulation-core.jar" as ClientCoreJar
+    artifact "level-management.jar" as ClientLevelJar
+  }
+  artifact "levels/*.json" as LevelFiles
+}
+
+node "ApplicationServer" as AppServer <<device>> {
+  node "Docker: Java 21" as ServerContainer <<executionEnvironment>> {
+    artifact "record-server.jar" as ServerJar
+    artifact "simulation-core.jar" as ServerCoreJar
+    artifact "level-management.jar" as ServerLevelJar
+  }
+  artifact "levels/*.json" as ServerLevelFiles
+}
+
+node "DatabaseServer" as DbServer <<device>> {
+  node "PostgreSQL" as Postgres <<executionEnvironment>> {
+    artifact "playthrough-schema.sql" as Schema
+  }
+}
+
+node "AuthProvider" as AuthNode <<external>> {
+  artifact "auth-api" as AuthApi
+}
+
+PC -- AppServer : HTTPS (REST/JSON)
+PC -- AuthNode : HTTPS
+AppServer -- DbServer : JDBC over TCP/IP
+AppServer -- AuthNode : HTTPS
+@enduml

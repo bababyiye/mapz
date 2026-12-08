@@ -1,0 +1,46 @@
+@startuml
+object "<u>level1 : Level</u>" as level1 {
+  levelId = "3f1c2a90-5b7e-4c1d-9a21-6d0e8f4b1a01"
+  version = 2
+  tiles = ["#########", "#S.....G#", "#########"]
+  roundTickLimit = 600
+  cloneLimit = 3
+}
+
+object "<u>session1 : GameSession</u>" as session1 {
+  sessionId = "9b4e7d12-0c3a-4f6b-8e55-2a7c1d9f3b02"
+  status = Running
+  currentTick = 45
+  roundNumber = 2
+}
+
+object "<u>player1 : PlayerCharacter</u>" as player1 {
+  entityId = 1
+  x = 3
+  y = 1
+  pendingAction = MoveRight
+  lastInputTick = 44
+  inputEnabled = true
+}
+
+object "<u>clone1 : Clone</u>" as clone1 {
+  entityId = 2
+  x = 4
+  y = 1
+  roundNumber = 1
+  nextCommandIndex = 3
+  finished = false
+}
+
+object "<u>recording1 : Recording</u>" as recording1 {
+  recordingId = "c7a05e3d-91f4-4b28-b6d7-5e2f8a4c6d03"
+  roundNumber = 1
+  closed = true
+}
+
+session1 -- level1 : runs on
+session1 *-- player1
+session1 *-- clone1
+session1 o-- recording1
+clone1 -- recording1 : replays
+@enduml
