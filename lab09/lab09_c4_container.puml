@@ -1,0 +1,34 @@
+@startuml
+!include <C4/C4_Container>
+
+title Контейнерна діаграма системи «Clone Army» (C4 Level 2)
+
+Person(player, "Player", "Гравець (локальна гра та перегляд повторів)")
+Person(regPlayer, "RegisteredPlayer", "Зареєстрований гравець (публікація проходжень)")
+Person(designer, "LevelDesigner", "Автор рівнів (редагування та публікація карт)")
+Person(admin, "Administrator", "Адміністратор (модерація публікацій)")
+
+System_Ext(authService, "AuthService", "Зовнішній OIDC / OAuth 2.0 провайдер автентифікації")
+System_Ext(observability, "Monitoring & Telemetry", "Зовнішній сервіс метрик, логів та алертингу")
+
+System_Boundary(cloneArmy, "Clone Army") {
+  Container(desktopClient, "DesktopClient", "Java 21, JavaFX", "Десктопний застосунок гравця та редактор рівнів із вбудованим детермінованим рушієм SimulationCore і локальним файловим кешем рівнів та записів")
+  Container(serverApi, "ServerApplication", "Java 21, Docker (Modular Monolith)", "Серверний модульний моноліт: REST API каталогу рівнів і публікацій, автентифікація та повторна детермінована верифікація через спільне ядро SimulationCore")
+  ContainerDb(database, "PlaythroughDatabase", "PostgreSQL 16", "Зберігає облікові записи (UserAccount), метадані рівнів (Level), статуси публікацій (Playthrough) та посилання на архіви записів")
+  ContainerDb(objectStorage, "ReplayObjectStorage", "MinIO / S3-compatible", "Зберігає версіоновані файли карт рівнів (levels/*.json) та серіалізовані масиви часових команд (Recording)")
+}
+
+Rel(player, desktopClient, "Керує персонажем, переглядає повтори", "JavaFX UI")
+Rel(regPlayer, desktopClient, "Публікує проходження, авторизується", "JavaFX UI")
+Rel(designer, desktopClient, "Редагує карти й ліміти рівнів", "JavaFX UI")
+Rel(admin, serverApi, "Модерує публікації проходжень", "HTTPS (REST/JSON)")
+
+Rel(desktopClient, serverApi, "Завантажує рівні, публікує проходження й рівні", "HTTPS (REST/JSON)")
+Rel(desktopClient, authService, "Отримує токен доступу", "HTTPS (OAuth 2.0)")
+Rel(serverApi, authService, "Валідує токени доступу", "HTTPS (OIDC/JWKS)")
+Rel(serverApi, database, "Читає та записує метадані і статуси", "JDBC / TCP")
+Rel(serverApi, objectStorage, "Зберігає та читає карти рівнів і записи команд", "S3 API / HTTPS")
+Rel(serverApi, observability, "Експортує метрики часу верифікації та помилки", "HTTPS / OTLP")
+
+LAYOUT_WITH_LEGEND()
+@enduml
