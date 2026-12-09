@@ -1,0 +1,26 @@
+@startuml
+' Контрприклад до перевірки LivenessWithFairness (Лаб. 8, В5)
+' Траса-«ласо»: стан 0 — передісторія, стани 1–2 повторюються нескінченно
+title check LivenessWithFairness — траса-контрприклад (ласо)
+skinparam defaultFontName "DejaVu Sans"
+hide empty description
+skinparam state {
+  BackgroundColor #F5F9FF
+  BorderColor #2F6DB5
+}
+
+state "Стан 0" as S0 : GameSession0.status = Ready\nroundNumber = 1, currentTick = 0\nactiveRec = ∅
+state "Стан 1 (початок циклу)" as S1 #FFF4D6 : GameSession0.status = Running\nroundNumber = 1, currentTick = 0\nactiveRec = Recording0
+state "Стан 2" as S2 #FFF4D6 : GameSession0.status = Ready\nroundNumber = 1, currentTick = 0\nactiveRec = ∅
+
+[*] --> S0
+S0 --> S1 : startRound[GameSession0, Recording0]
+S1 -[#C0392B,bold]-> S2 : <color:#C0392B>**restartRound[GameSession0]**</color>
+S2 -[#C0392B,bold]-> S1 : <color:#C0392B>**startRound[GameSession0, Recording0]** — повтор без кінця</color>
+
+note bottom of S2
+  Усі припущення справедливості виконуються:
+  сеанс не зависає в Running/Paused і щоразу знову
+  стартує з Ready, але ніколи не досягає Completed або Failed.
+end note
+@enduml

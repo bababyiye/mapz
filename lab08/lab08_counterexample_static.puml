@@ -1,0 +1,29 @@
+@startuml
+' Контрприклад до твердження CloneReplaysOwnSessionRecording (Лаб. 8, Частина А), межа 3
+title check CloneReplaysOwnSessionRecording for 3 — контрприклад
+skinparam defaultFontName "DejaVu Sans"
+
+object "Player0" as P0 #F1E8FA
+object "Level0" as L0 #FBEBDD {
+  roundTickLimit = 1
+  cloneLimit = 0
+}
+object "GameSession0" as S0 #E3EEFB {
+  status = Ready
+  recordings = ∅
+}
+object "PlayerCharacter0" as PC0 #E9F6E9
+object "Clone0" as C0 #FFF4D6
+object "Recording0" as R0 #FDE2E2
+
+S0 --> P0 : initiator
+S0 --> L0 : level
+S0 *-- PC0 : playerChar
+S0 *-- C0 : clones
+C0 -[#C0392B,bold]-> R0 : <color:#C0392B>replays</color>
+
+legend bottom
+  <color:#C0392B>**Порушення:**</color> Clone0 належить GameSession0, але відтворює Recording0,
+  якого немає серед GameSession0.recordings (у Лаб. 2 бракує OCL-інваріанта).
+endlegend
+@enduml
