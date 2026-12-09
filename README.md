@@ -13,4 +13,5 @@
 - [Лабораторна робота №9](lab09/lab09_report.md)
 - [Лабораторна робота №10](lab10/lab10_report.md)
 - [Лабораторна робота №11](lab11/lab11_report.md)
+- [Курсова робота](coursework/README.md) ([Пояснювальна записка](coursework/coursework_report.md))
 - [Словник моделі](glossary.md)

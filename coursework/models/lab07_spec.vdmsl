@@ -1,0 +1,150 @@
+-- Лабораторна робота №7. Специфікація VDM-SL: керування раундами, клонами,
+-- записами та проходженням у системі «Clone Army».
+
+values
+  MIN_TICK_LIMIT : nat1 = 1;
+  MAX_TICK_LIMIT : nat1 = 3600;
+  MAX_CLONE_LIMIT : nat = 10
+
+types
+  SessionId     = token;
+  LevelId       = token;
+  RecordingId   = token;
+  CloneId       = token;
+  PlaythroughId = token;
+
+  SessionStatus = <Ready> | <Running> | <Paused> | <RoundFinished> | <Completed> | <Failed>;
+
+  GoalStatus = <GoalYes> | <GoalNo>;
+
+  TickLimit = nat1
+  inv t == MIN_TICK_LIMIT <= t and t <= MAX_TICK_LIMIT;
+
+  CloneLimit = nat
+  inv c == c <= MAX_CLONE_LIMIT
+
+state SimulationState of
+  roundTickLimit : map LevelId to TickLimit
+  cloneLimit     : map LevelId to CloneLimit
+  sessionLevel   : map SessionId to LevelId
+  status         : map SessionId to SessionStatus
+  currentTick    : map SessionId to nat
+  roundNumber    : map SessionId to nat1
+  goalReached    : set of SessionId
+  activeRec      : inmap SessionId to RecordingId
+  closedRecs     : map RecordingId to SessionId
+  cloneRec       : inmap CloneId to RecordingId
+  playthrough    : inmap SessionId to PlaythroughId
+inv mk_SimulationState(rtl, cl, sl, st, ct, rn, gr, ar, cr, clr, pt) ==
+  dom rtl = dom cl
+  and dom sl = dom st and dom ct = dom st and dom rn = dom st
+  and rng sl subset dom rtl
+  and gr subset dom st
+  and dom ar = {s | s in set dom st & st(s) in set {<Running>, <Paused>}}
+  and rng ar inter dom cr = {}
+  and rng cr subset dom st
+  and rng clr subset dom cr
+  and dom pt = {s | s in set dom st & st(s) = <Completed>}
+  and (forall s in set dom st &
+        ct(s) <= rtl(sl(s)) and rn(s) <= cl(sl(s)) + 1)
+  and (forall s in set dom st &
+        st(s) = <Ready> => ct(s) = 0 and s not in set gr)
+  and (forall s in set dom st &
+        card {c | c in set dom clr & cr(clr(c)) = s} = rn(s) - 1)
+  and (forall s in set dom st &
+        st(s) in set {<Ready>, <Running>, <Paused>} =>
+          card {r | r in set dom cr & cr(r) = s} = rn(s) - 1)
+  and (forall s in set dom st &
+        st(s) in set {<RoundFinished>, <Completed>, <Failed>} =>
+          card {r | r in set dom cr & cr(r) = s} = rn(s))
+  and (forall s in set dom st &
+        st(s) = <Completed> => s in set gr)
+  and (forall s in set dom st &
+        st(s) = <Failed> => s not in set gr and rn(s) > cl(sl(s)))
+init s == s = mk_SimulationState({|->}, {|->}, {|->}, {|->}, {|->}, {|->}, {}, {|->}, {|->}, {|->}, {|->})
+end
+
+functions
+  -- П1, П6: явна функція обчислення залишку раундів до вичерпання cloneLimit
+  remainingRounds : SessionId * map SessionId to nat1 * map SessionId to LevelId * map LevelId to CloneLimit -> nat
+  remainingRounds(s, rn, sl, cl) ==
+    (cl(sl(s)) + 1) - rn(s)
+  pre s in set dom rn and s in set dom sl and sl(s) in set dom cl
+      and rn(s) <= cl(sl(s)) + 1;
+
+  -- П3, П6: неявна функція вибору закритого запису сеансу без призначеного клона
+  pickUnclonedRecording(s : SessionId,
+                        cr : map RecordingId to SessionId,
+                        clr : inmap CloneId to RecordingId) r : RecordingId
+  pre exists rec in set dom cr & cr(rec) = s and rec not in set rng clr
+  post r in set dom cr and cr(r) = s and r not in set rng clr
+
+operations
+  StartRound : SessionId * RecordingId ==> ()
+  StartRound(s, r) ==
+    atomic (status := status ++ {s |-> <Running>};
+            activeRec := activeRec munion {s |-> r})
+  pre s in set dom status and status(s) = <Ready>
+      and r not in set (rng activeRec union dom closedRecs)
+  post status = status~ ++ {s |-> <Running>}
+       and activeRec = activeRec~ munion {s |-> r};
+
+  AdvanceTick : SessionId * GoalStatus ==> nat
+  AdvanceTick(s, reached) ==
+    let newTick = currentTick(s) + 1 in
+     (atomic (currentTick := currentTick ++ {s |-> newTick};
+              goalReached := if reached = <GoalYes>
+                             then goalReached union {s}
+                             else goalReached);
+      return newTick)
+  pre s in set dom status and status(s) = <Running>
+      and s not in set goalReached
+      and currentTick(s) < roundTickLimit(sessionLevel(s))
+  post RESULT = currentTick~(s) + 1
+       and currentTick = currentTick~ ++ {s |-> RESULT}
+       and (reached = <GoalYes> => goalReached = goalReached~ union {s})
+       and (reached = <GoalNo> => goalReached = goalReached~);
+
+  FinishRound : SessionId ==> RecordingId
+  FinishRound(s) ==
+    let r = activeRec(s) in
+     (atomic (activeRec := {s} <-: activeRec;
+              closedRecs := closedRecs munion {r |-> s};
+              status := status ++ {s |-> <RoundFinished>});
+      return r)
+  pre s in set dom status and status(s) = <Running>
+      and (s in set goalReached or currentTick(s) = roundTickLimit(sessionLevel(s)))
+  post RESULT = activeRec~(s)
+       and activeRec = {s} <-: activeRec~
+       and closedRecs = closedRecs~ munion {RESULT |-> s}
+       and status = status~ ++ {s |-> <RoundFinished>};
+
+  PrepareNextRound : SessionId * CloneId ==> RecordingId
+  PrepareNextRound(s, c) ==
+    let r in set {rec | rec in set dom closedRecs & closedRecs(rec) = s and rec not in set rng cloneRec} in
+     (atomic (cloneRec := cloneRec munion {c |-> r};
+              status := status ++ {s |-> <Ready>};
+              currentTick := currentTick ++ {s |-> 0};
+              roundNumber := roundNumber ++ {s |-> roundNumber(s) + 1});
+      return r)
+  pre s in set dom status and status(s) = <RoundFinished>
+      and s not in set goalReached
+      and roundNumber(s) <= cloneLimit(sessionLevel(s))
+      and c not in set dom cloneRec
+  post RESULT in set dom closedRecs~
+       and closedRecs~(RESULT) = s
+       and RESULT not in set rng cloneRec~
+       and cloneRec = cloneRec~ munion {c |-> RESULT}
+       and status = status~ ++ {s |-> <Ready>}
+       and currentTick = currentTick~ ++ {s |-> 0}
+       and roundNumber = roundNumber~ ++ {s |-> roundNumber~(s) + 1};
+
+  CompleteSession : SessionId * PlaythroughId ==> ()
+  CompleteSession(s, p) ==
+    atomic (status := status ++ {s |-> <Completed>};
+            playthrough := playthrough munion {s |-> p})
+  pre s in set dom status and status(s) = <RoundFinished>
+      and s in set goalReached
+      and p not in set rng playthrough
+  post status = status~ ++ {s |-> <Completed>}
+       and playthrough = playthrough~ munion {s |-> p}

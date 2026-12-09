@@ -1,0 +1,47 @@
+@startuml
+skinparam componentStyle uml2
+skinparam nodesep 110
+skinparam ranksep 65
+
+component "WebGameClient\n(HTML5 Canvas)" as WebClient
+component "ApiGatewayModule\n(CloneArmyApp)" as Api
+component "PublicationModule" as Publication
+component "LevelCatalogModule" as Levels
+component "AccountModule" as Account
+component "SimulationCore\n(domain)" as Core
+component "StorageAdapter\n(JdbcSessionEventLog)" as Store
+component "AuthService" as Auth <<external>>
+
+() "IGameApi" as IGameApi
+() "ISimulation" as ISimulation
+() "IReplay" as IReplay
+() "ILevelCatalog" as ILevelCatalog
+() "IPublication" as IPublication
+() "IAccount" as IAccount
+() "ISessionEventLog" as IStore
+() "IAuth" as IAuth
+
+IGameApi -- Api
+ISimulation -- Core
+IReplay -- Core
+ILevelCatalog -- Levels
+IPublication -- Publication
+IAccount -- Account
+IStore -- Store
+IAuth -- Auth
+
+WebClient -( IGameApi
+Api -( ISimulation
+Api -( IPublication
+Api -( ILevelCatalog
+Api -( IAccount
+Api -( IStore
+Publication -( IReplay
+Publication -( ILevelCatalog
+Publication -( IAccount
+Publication -( IStore
+Levels -( ISimulation
+Levels -( IStore
+Account -( IStore
+Account -( IAuth
+@enduml

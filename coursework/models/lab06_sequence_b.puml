@@ -1,0 +1,57 @@
+@startuml
+title Сценарій Б: публікація проходження та перевірка детермінованості (UC8, UC6, UC7)
+skinparam sequenceMessageAlign center
+
+actor "RegisteredPlayer" as User
+participant "account1 : UserAccount" as Account
+participant "playthrough1 : Playthrough" as Play
+participant "level1 : Level" as Level
+participant "recording1 : Recording" as Rec
+participant "cmd1 : TimedCommand" as Cmd
+
+opt користувач ще не автентифікований (UC7)
+  User -> Account : signIn(token)
+  activate Account
+  ref over User, Account : Підтвердження токена через AuthService (UC7)
+  Account --> User : signedIn : boolean
+  deactivate Account
+end
+
+User -> Play : publish(account1)
+activate Play
+Play -> Play : replay(level1)
+activate Play
+loop для кожного такту tick <= roundTickLimit
+  Play -> Rec : commandsAt(tick)
+  activate Rec
+  Rec --> Play : commands : List<TimedCommand>
+  deactivate Rec
+  opt у списку є команда на поточний такт
+    Play -> Cmd : isExecutedAt(tick)
+    activate Cmd
+    Cmd --> Play : executed : boolean
+    deactivate Cmd
+    Play -> Cmd : getAction()
+    activate Cmd
+    Cmd --> Play : action : CommandType
+    deactivate Cmd
+  end
+  Play -> Level : isGoal(x, y)
+  activate Level
+  Level --> Play : goalReached : boolean
+  deactivate Level
+end
+Play -> Play : computeChecksum()
+Play --> Play : replayedChecksum : String
+deactivate Play
+
+Play -> Play : verifyChecksum(replayedChecksum)
+alt verifyChecksum == true і сервер доступний
+  Play --> User : true (status = Published)
+else verifyChecksum == false
+  Play --> User : false (status = Rejected)
+else сервер недоступний
+  Play --> User : false (status = Local)
+end
+deactivate Play
+@enduml

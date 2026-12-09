@@ -1,0 +1,109 @@
+@startuml
+title Сценарій А: проходження рівня з клоном, 2D-фізикою та записом команд (UC1–UC4)
+skinparam sequenceMessageAlign center
+
+actor "Player" as Player
+participant "session1 : GameSession" as Session
+participant "level1 : Level" as Level
+participant "player1 : PlayerCharacter" as Char
+participant "recording1 : Recording" as Rec1
+participant "clone1 : Clone" as Clone1
+participant "recording2 : Recording" as Rec2
+participant "playthrough1 : Playthrough" as Play
+
+Player -> Session : start()
+activate Session
+ref over Session, Char, Rec1 : Виконання тактів раунду 1 до ліміту чи finishRoundEarly() (UC1, UC2)
+Session -> Session : finishRound()
+Session -> Rec1 : closeAtTick(currentTick)
+activate Rec1
+Rec1 --> Session : void
+deactivate Rec1
+Session -> Session : prepareNextRound()
+create Clone1
+Session -> Clone1 : <<create>>
+par
+  Session -> Char : resetTo(startX, startY)
+  activate Char
+  Char --> Session : void
+  deactivate Char
+else
+  Session -> Clone1 : resetTo(startX, startY)
+  activate Clone1
+  Clone1 --> Session : void
+  deactivate Clone1
+end
+Session --> Player : ready
+deactivate Session
+
+Player -> Session : start()
+activate Session
+create Rec2
+Session -> Rec2 : <<create>>
+loop !goalReached and currentTick < roundTickLimit
+  opt гравець подає команду керування (UC2)
+    Player -> Session : submitPlayerCommand(action)
+    Session -> Char : readInput(action, currentTick + 1)
+    activate Char
+    Char --> Session : command : TimedCommand
+    deactivate Char
+    Session -> Rec2 : addCommand(currentTick + 1, action)
+    activate Rec2
+    Rec2 --> Session : void
+    deactivate Rec2
+  end
+  Session -> Session : advanceTick()
+  Session -> Level : isSwitch(x, y)
+  activate Level
+  Level --> Session : switchActive : boolean
+  deactivate Level
+  Session -> Clone1 : hasFinished()
+  activate Clone1
+  Clone1 --> Session : finished : boolean
+  deactivate Clone1
+  Session -> Clone1 : step(currentTick)
+  activate Clone1
+  Clone1 -> Level : isSolid(x, y, switchActive)
+  Clone1 --> Session : void
+  deactivate Clone1
+  Session -> Char : step(currentTick)
+  activate Char
+  Char -> Level : isSolid(x, y, switchActive)
+  Char --> Session : void
+  deactivate Char
+  Session -> Level : isGoal(x, y)
+  activate Level
+  Level --> Session : goalReached : boolean
+  deactivate Level
+  opt гравець призупиняє симуляцію
+    Player ->> Session : pause()
+    Player ->> Session : resume()
+  end
+end
+
+alt goalReached == true
+  Session -> Session : finishRound()
+  Session -> Rec2 : closeAtTick(currentTick)
+  activate Rec2
+  Rec2 --> Session : void
+  deactivate Rec2
+  Session -> Session : complete()
+  create Play
+  Session -> Play : <<create>>
+  Session --> Player : playthrough1
+else !goalReached and roundNumber > cloneLimit
+  Session -> Session : finishRound()
+  Session -> Rec2 : closeAtTick(currentTick)
+  activate Rec2
+  Rec2 --> Session : void
+  deactivate Rec2
+  Session -> Session : fail()
+  Session --> Player : failed
+else гравець перезапускає раунд (UC4)
+  Player ->> Session : restartRound()
+  Session -> Rec2 : <<destroy>>
+  destroy Rec2
+  Session --> Player : ready
+end
+deactivate Session
+@enduml

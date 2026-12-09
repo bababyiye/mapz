@@ -1,0 +1,41 @@
+@startuml
+left to right direction
+
+actor "Гравець" as Player
+actor "Зареєстрований гравець" as RegisteredPlayer
+actor "Автор рівнів" as LevelDesigner
+actor "Адміністратор" as Administrator
+actor "Сервіс автентифікації" as AuthService <<system>>
+actor "Сервіс моніторингу й телеметрії" as Monitoring <<system>>
+
+RegisteredPlayer --|> Player
+LevelDesigner --|> RegisteredPlayer
+
+rectangle "Система часових клонів" {
+  usecase "UC1 Пройти рівень" as UC1
+  usecase "UC2 Записати часові команди" as UC2
+  usecase "UC3 Відтворити дії клонів" as UC3
+  usecase "UC4 Перезапустити раунд" as UC4
+  usecase "UC5 Переглянути повтор" as UC5
+  usecase "UC6 Перевірити детермінованість" as UC6
+  usecase "UC7 Увійти в обліковий запис" as UC7
+  usecase "UC8 Опублікувати проходження" as UC8
+  usecase "UC9 Редагувати рівень" as UC9
+  usecase "UC10 Модерувати публікації" as UC10
+}
+
+Player -- UC1
+Player -- UC5
+RegisteredPlayer -- UC7
+RegisteredPlayer -- UC8
+LevelDesigner -- UC9
+Administrator -- UC10
+UC7 -- AuthService
+UC6 -- Monitoring
+
+UC1 ..> UC2 : <<include>>
+UC1 <.. UC3 : <<extend>>\n[є записи]
+UC1 <.. UC4 : <<extend>>\n[команда гравця]
+UC5 ..> UC6 : <<include>>
+UC8 ..> UC6 : <<include>>
+@enduml

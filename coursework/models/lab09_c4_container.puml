@@ -1,0 +1,34 @@
+@startuml
+!include <C4/C4_Container>
+
+title Контейнерна діаграма системи «Clone Army» (C4 Level 2, фінальна)
+
+Person(player, "Player", "Гравець (локальна гра у браузері та перегляд повторів)")
+Person(regPlayer, "RegisteredPlayer", "Зареєстрований гравець (публікація проходжень)")
+Person(designer, "LevelDesigner", "Автор рівнів (редагування та публікація карт)")
+Person(admin, "Administrator", "Адміністратор (модерація публікацій)")
+
+System_Ext(authService, "AuthService", "Зовнішній OIDC / OAuth 2.0 провайдер автентифікації")
+System_Ext(observability, "Monitoring & Telemetry", "Зовнішній сервіс метрик, логів та алертингу")
+
+System_Boundary(cloneArmy, "Clone Army") {
+  Container(webClient, "WebGameClient", "HTML5 Canvas, JS", "Інтерактивний веб-клієнт гри: 2D-сцена з платформами, перемикачем, клонами, таймерами та керуванням клавіатурою")
+  Container(serverApi, "ServerApplication", "Java 21, Docker (Modular Monolith)", "Серверний модульний моноліт (CloneArmyApp): ігровий REST API, детерміноване ядро SimulationCore, перевірка контрольних сум SHA-256")
+  ContainerDb(database, "PlaythroughDatabase", "PostgreSQL 16", "Зберігає облікові записи (UserAccount), метадані рівнів, статуси публікацій (Playthrough) та журнал переходів clone_army.session_events")
+  ContainerDb(objectStorage, "ReplayObjectStorage", "MinIO / S3-compatible", "Зберігає версіоновані файли карт рівнів (levels/*.json) та серіалізовані масиви часових команд (Recording)")
+}
+
+Rel(player, webClient, "Керує персонажем, створює клонів", "Браузер (HTML5 Canvas)")
+Rel(regPlayer, webClient, "Публікує проходження, авторизується", "Браузер (HTML5 Canvas)")
+Rel(designer, webClient, "Редагує карти й ліміти рівнів", "Браузер / UI")
+Rel(admin, serverApi, "Модерує публікації проходжень", "HTTPS (REST/JSON)")
+
+Rel(webClient, serverApi, "Надсилає команди тактів, читає знімки стану, публікує проходження", "HTTP/HTTPS (REST/JSON)")
+Rel(webClient, authService, "Отримує токен доступу", "HTTPS (OAuth 2.0)")
+Rel(serverApi, authService, "Валідує токени доступу", "HTTPS (OIDC/JWKS)")
+Rel(serverApi, database, "Читає та записує метадані й журнал подій", "JDBC / TCP")
+Rel(serverApi, objectStorage, "Зберігає та читає карти рівнів і записи команд", "S3 API / HTTPS")
+Rel(serverApi, observability, "Експортує метрики часу верифікації та помилки", "HTTPS / OTLP")
+
+LAYOUT_WITH_LEGEND()
+@enduml

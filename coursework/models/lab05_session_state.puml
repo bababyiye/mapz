@@ -1,0 +1,44 @@
+@startuml
+skinparam nodesep 60
+skinparam ranksep 55
+hide empty description
+
+[*] --> Ready
+
+state Ready
+Ready : entry / currentTick = 0; entity.resetTo(startX, startY)
+
+state Paused
+state RoundFinished
+state Completed
+state Failed
+
+state Running {
+  [*] --> Simulating
+  state Simulating
+  state LimitReached
+  Simulating : I1: advanceTick() [!goalReached and\ncurrentTick + 1 < roundTickLimit] / currentTick++
+  Simulating --> LimitReached : T2: advanceTick() [!goalReached and\ncurrentTick + 1 = roundTickLimit] / currentTick++
+  Paused --> [H] : T4: resume()
+}
+Running : entry / player.inputEnabled = true
+Running : exit / player.inputEnabled = false
+
+Ready -down-> Running : T1: start()
+Running -right-> Paused : T3: pause()
+Running -up-> Ready : T5: restartRound() /\ndiscard unfinished Recording
+Paused -up-> Ready : T6: restartRound() /\ndiscard unfinished Recording
+Running -down-> RoundFinished : T7: finishRound() [goalReached or\ncurrentTick = roundTickLimit] /\nrecording.closeAtTick(currentTick)
+Running -down-> RoundFinished : T7b: finishRoundEarly() /\nrecording.closeAtTick(currentTick)
+RoundFinished -left-> Ready : T8: prepareNextRound() [!goalReached and\nroundNumber <= cloneLimit] /\nroundNumber++; create Clone
+RoundFinished -down-> Completed : T9: complete() [goalReached] /\ncreate Playthrough
+RoundFinished -down-> Failed : T10: fail() [!goalReached and\nroundNumber > cloneLimit]
+Completed -down-> [*]
+Failed -down-> [*]
+
+note right of Completed
+  goalReached = level.isGoal(player.x, player.y)
+  Під час advanceTick() оновлюються фізика 2D,
+  таймери клонів та перемикач дверей switchActive.
+end note
+@enduml

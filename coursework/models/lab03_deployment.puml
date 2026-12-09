@@ -1,0 +1,27 @@
+@startuml
+node "PlayerBrowser" as Browser <<device>> {
+  node "HTML5 Canvas + JS" as WebRuntime <<executionEnvironment>> {
+    artifact "index.html (Web UI)" as IndexHtml
+  }
+}
+
+node "ServerContainerHost" as AppServer <<device>> {
+  node "Docker: eclipse-temurin:21-jre-alpine" as ServerContainer <<executionEnvironment>> {
+    artifact "clone-army.jar (Java 21)" as ServerJar
+  }
+}
+
+node "DatabaseContainer" as DbServer <<device>> {
+  node "Docker: postgres:16-alpine" as Postgres <<executionEnvironment>> {
+    artifact "clone_army.session_events" as Schema
+  }
+}
+
+node "AuthProvider" as AuthNode <<external>> {
+  artifact "auth-api (OIDC)" as AuthApi
+}
+
+Browser -- AppServer : HTTP / REST JSON (:8080)
+AppServer -- DbServer : JDBC over TCP/IP (:5432)
+AppServer -- AuthNode : HTTPS
+@enduml

@@ -1,0 +1,26 @@
+@startuml
+!include <C4/C4_Context>
+
+title Контекстна діаграма системи «Clone Army» (C4 Level 1)
+
+Person(player, "Player", "Гравець: проходить рівні локально, записує команди та переглядає повтори (UC1–UC5)")
+Person(regPlayer, "RegisteredPlayer", "Зареєстрований гравець: виконує вхід і публікує проходження в каталог (UC7, UC8)")
+Person(designer, "LevelDesigner", "Автор рівнів: створює та оновлює версії рівнів на платформі (UC9)")
+Person(admin, "Administrator", "Адміністратор: модерує опубліковані проходження та приховує порушення (UC10)")
+
+System(cloneArmy, "Clone Army", "Платформа детермінованої симуляції з часовими клонами, перевіркою контрольних сум і каталогом рівнів та проходжень")
+
+System_Ext(authService, "AuthService", "Зовнішній провайдер автентифікації (OIDC / OAuth 2.0): видає та підтверджує токени доступу (UC7)")
+System_Ext(observability, "Monitoring & Telemetry", "Зовнішній сервіс збору метрик продуктивності, журналів помилок і алертингу доступності")
+
+Rel(player, cloneArmy, "Проходить рівні, переглядає повтори", "Локальний UI / HTTPS")
+Rel(regPlayer, cloneArmy, "Публікує проходження та перевіряє реплеї", "HTTPS (REST/JSON)")
+Rel(designer, cloneArmy, "Створює й публікує нові версії рівнів", "HTTPS (REST/JSON)")
+Rel(admin, cloneArmy, "Модерує опубліковані проходження", "HTTPS (REST/JSON)")
+
+Rel(cloneArmy, authService, "Перевіряє токени користувачів", "HTTPS (OIDC/JWT)")
+Rel(regPlayer, authService, "Проходить автентифікацію", "HTTPS (OAuth 2.0)")
+Rel(cloneArmy, observability, "Надсилає метрики, траси та журнали стану", "HTTPS / OTLP")
+
+LAYOUT_WITH_LEGEND()
+@enduml

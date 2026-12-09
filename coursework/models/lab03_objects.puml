@@ -1,0 +1,71 @@
+@startuml
+object "<u>level1 : Level</u>" as level1 {
+  levelId = "3f1c2a90-5b7e-4c1d-9a21-6d0e8f4b1a01"
+  version = 1
+  width = 16
+  height = 8
+  physicsEnabled = true
+  roundTickLimit = 180
+  cloneLimit = 3
+}
+
+object "<u>session1 : GameSession</u>" as session1 {
+  sessionId = "9b4e7d12-0c3a-4f6b-8e55-2a7c1d9f3b02"
+  status = Running
+  currentTick = 11
+  roundNumber = 3
+  switchActive = true
+}
+
+object "<u>player1 : PlayerCharacter</u>" as player1 {
+  entityId = 0
+  x = 12
+  y = 1
+  pendingAction = MoveRight
+  lastInputTick = 11
+  inputEnabled = true
+}
+
+object "<u>clone1 : Clone</u>" as clone1 {
+  entityId = 1
+  x = 5
+  y = 1
+  roundNumber = 1
+  durationTicks = 4
+  currentTick = 4
+  finished = true
+}
+
+object "<u>clone2 : Clone</u>" as clone2 {
+  entityId = 2
+  x = 7
+  y = 4
+  roundNumber = 2
+  durationTicks = 11
+  currentTick = 11
+  finished = true
+}
+
+object "<u>recording1 : Recording</u>" as recording1 {
+  recordingId = "c7a05e3d-91f4-4b28-b6d7-5e2f8a4c6d03"
+  roundNumber = 1
+  durationTicks = 4
+  closed = true
+}
+
+object "<u>recording2 : Recording</u>" as recording2 {
+  recordingId = "e2b14a7c-4d8e-4c11-9a44-1f7b2c8e9a04"
+  roundNumber = 2
+  durationTicks = 11
+  closed = true
+}
+
+session1 -- level1 : runs on
+session1 *-- player1
+session1 *-- clone1
+session1 *-- clone2
+session1 o-- recording1
+session1 o-- recording2
+clone1 -- recording1 : replays
+clone2 -- recording2 : replays
+@enduml
