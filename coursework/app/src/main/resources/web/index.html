@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Clone Army — Детермінована гра з часовими клонами</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #121a2f;
+      --border: #253358;
+      --text: #e6ecf8;
+      --muted: #93a3c7;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --purple: #a855f7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top, #131d3a 0%, var(--bg) 70%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 18px;
+    }
+    .container {
+      max-width: 1220px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 370px;
+      gap: 18px;
+    }
+    @media (max-width: 980px) {
+      .container { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.35);
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      letter-spacing: 0.3px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      background: #1b2747;
+      border: 1px solid var(--border);
+    }
+    .rec-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--red);
+      animation: pulse 1s infinite;
+    }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+    canvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      background: #080d1a;
+      border-radius: 10px;
+      border: 1px solid #2b3c67;
+    }
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    button, select {
+      background: #1b2847;
+      color: var(--text);
+      border: 1px solid #33487a;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    button:hover { background: #263963; border-color: var(--accent); }
+    button.primary { background: #0369a1; border-color: #38bdf8; }
+    button.primary:hover { background: #0284c7; }
+    button.warn { background: #78350f; border-color: #f59e0b; }
+    button.success { background: #14532d; border-color: #22c55e; }
+    .hint {
+      margin-top: 10px;
+      font-size: 0.84rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .kbd {
+      background: #0b1122;
+      border: 1px solid #344774;
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-family: monospace;
+      color: #e2e8f0;
+    }
+    .stat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .stat-box {
+      background: #0d1426;
+      border: 1px solid #223053;
+      border-radius: 9px;
+      padding: 9px 11px;
+    }
+    .stat-label { font-size: 0.74rem; color: var(--muted); text-transform: uppercase; }
+    .stat-val { font-size: 1.05rem; font-weight: 700; margin-top: 2px; }
+    .bar-bg {
+      width: 100%;
+      height: 8px;
+      background: #091020;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 6px;
+      border: 1px solid #213054;
+    }
+    .bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), #6366f1);
+      transition: width 0.08s linear;
+    }
+    .section-title {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin: 14px 0 8px;
+      letter-spacing: 0.4px;
+    }
+    .clone-item {
+      background: #0d1426;
+      border: 1px solid #223053;
+      border-radius: 9px;
+      padding: 8px 10px;
+      margin-bottom: 7px;
+      font-size: 0.84rem;
+    }
+    .clone-head {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 600;
+    }
+    .log-list {
+      background: #080d1a;
+      border: 1px solid #202d4f;
+      border-radius: 9px;
+      padding: 8px 10px;
+      max-height: 170px;
+      overflow-y: auto;
+      font-family: monospace;
+      font-size: 0.77rem;
+      line-height: 1.45;
+      color: #b9c8e8;
+    }
+    .checksum-box {
+      background: #0c1f17;
+      border: 1px solid #1f6d47;
+      border-radius: 9px;
+      padding: 10px;
+      font-size: 0.8rem;
+      word-break: break-all;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <div class="header">
+        <div>
+          <h1>Clone Army — Симуляція часових клонів</h1>
+          <div style="font-size:0.82rem;color:var(--muted);">Доменне ядро GameSession • детермінована фізика • SHA-256 верифікація</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <select id="levelSelect">
+            <option value="citadel">Цитадель клонів (3 клони)</option>
+            <option value="training">Тренувальний шлюз (2 клони)</option>
+          </select>
+          <span id="recBadge" class="badge"><span class="rec-dot"></span> REC</span>
+        </div>
+      </div>
+
+      <canvas id="gameCanvas" width="800" height="400"></canvas>
+
+      <div class="controls-bar">
+        <button class="primary" onclick="sendManualAction('MoveLeft')">← Вліво (A)</button>
+        <button class="primary" onclick="sendManualAction('Jump')">↑ Стрибок (W/Space)</button>
+        <button class="primary" onclick="sendManualAction('MoveRight')">Вправо → (D)</button>
+        <button class="success" onclick="nextRound()">Наступний клон (E)</button>
+        <button class="warn" onclick="restartRound()">Перезаписати раунд (R)</button>
+        <button onclick="togglePause()">Пауза / [H] (P)</button>
+        <button onclick="newGame()">Нова гра (N)</button>
+      </div>
+
+      <div class="hint">
+        <strong>Керування:</strong> <span class="kbd">A</span>/<span class="kbd">D</span> або <span class="kbd">←</span>/<span class="kbd">→</span> — рух,
+        <span class="kbd">W</span>/<span class="kbd">Space</span>/<span class="kbd">↑</span> — стрибок,
+        <span class="kbd">E</span> — завершити раунд і створити клона,
+        <span class="kbd">R</span> — перезаписати поточний раунд,
+        <span class="kbd">P</span> — пауза/відновлення через <span class="kbd">[H]</span>.<br>
+        <strong>Підказка до «Цитаделі клонів»:</strong> у Раунді 1 станьте під правим краєм верхньої платформи (клітинка перед виступом) і натисніть <span class="kbd">E</span>. У Раунді 2 застрибніть на Клона #1, підійміться на виступ до перемикача <strong>B</strong> і натисніть <span class="kbd">E</span>. У Раунді 3 Клон #2 відкриє двері <strong>D</strong>, і ви пройдете до порталу <strong>G</strong>!
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="stat-grid">
+        <div class="stat-box">
+          <div class="stat-label">Стан GameSession</div>
+          <div id="stateVal" class="stat-val" style="color:var(--accent);">—</div>
+          <div id="statusSub" style="font-size:0.75rem;color:var(--muted);">—</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Раунд / Клони</div>
+          <div id="roundVal" class="stat-val">—</div>
+          <div id="cmdVal" style="font-size:0.75rem;color:var(--muted);">Команд у записі: 0</div>
+        </div>
+      </div>
+
+      <div class="stat-box">
+        <div style="display:flex;justify-content:space-between;font-size:0.84rem;">
+          <span>Таймер раунду (тактовий ліміт)</span>
+          <strong id="tickVal">0 / 0</strong>
+        </div>
+        <div class="bar-bg"><div id="tickBar" class="bar-fill" style="width:0%;"></div></div>
+      </div>
+
+      <div class="section-title">Таймери та записи клонів</div>
+      <div id="clonesContainer">
+        <div style="font-size:0.84rem;color:var(--muted);">Поки немає створених клонів (Раунд 1).</div>
+      </div>
+
+      <div id="playthroughPanel" style="display:none;" class="checksum-box">
+        <div style="font-weight:700;color:var(--green);margin-bottom:4px;">Рівень пройдено! Playthrough сформовано</div>
+        <div>Статус: <strong id="pubStatus">Local</strong></div>
+        <div style="margin-top:4px;font-family:monospace;font-size:0.74rem;">SHA-256: <span id="checksumVal"></span></div>
+        <button id="publishBtn" class="success" style="margin-top:8px;width:100%;" onclick="publishRun()">Перевірити replay() і опублікувати (UC8)</button>
+      </div>
+
+      <div class="section-title">Журнал переходів станів</div>
+      <div id="logList" class="log-list"></div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const keys = { left: false, right: false, jumpQueued: false };
+    let snapshot = null;
+    let tickBusy = false;
+
+    const cloneColors = ['#f59e0b', '#a855f7', '#ec4899', '#14b8a6', '#eab308'];
+
+    window.addEventListener('keydown', (e) => {
+      if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'Space'].includes(e.code)) {
+        e.preventDefault();
+      }
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+      if ((e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') && !e.repeat) {
+        keys.jumpQueued = true;
+      }
+      if (!e.repeat) {
+        if (e.code === 'KeyE') nextRound();
+        if (e.code === 'KeyR') restartRound();
+        if (e.code === 'KeyP') togglePause();
+        if (e.code === 'KeyN') newGame();
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+    });
+
+    document.getElementById('levelSelect').addEventListener('change', () => newGame());
+
+    async function api(url, method = 'GET') {
+      const res = await fetch(url, { method });
+      const data = await res.json();
+      if (data && data.snapshot) {
+        snapshot = data.snapshot;
+      } else if (data && data.state) {
+        snapshot = data;
+      }
+      updateUI();
+      return data;
+    }
+
+    async function newGame() {
+      const lvl = document.getElementById('levelSelect').value;
+      await api('/api/game/new?level=' + encodeURIComponent(lvl), 'POST');
+    }
+
+    async function nextRound() {
+      await api('/api/game/next-round', 'POST');
+    }
+
+    async function restartRound() {
+      await api('/api/game/restart', 'POST');
+    }
+
+    async function togglePause() {
+      await api('/api/game/pause', 'POST');
+    }
+
+    async function publishRun() {
+      await api('/api/game/publish', 'POST');
+    }
+
+    async function sendManualAction(action) {
+      if (!snapshot || snapshot.state !== 'Simulating') return;
+      await api('/api/game/tick?action=' + encodeURIComponent(action), 'POST');
+    }
+
+    function pickActionFromKeyboard() {
+      if (keys.jumpQueued) {
+        keys.jumpQueued = false;
+        return 'Jump';
+      }
+      if (keys.left && !keys.right) return 'MoveLeft';
+      if (keys.right && !keys.left) return 'MoveRight';
+      return 'Idle';
+    }
+
+    setInterval(async () => {
+      if (tickBusy || !snapshot || snapshot.state !== 'Simulating') return;
+      tickBusy = true;
+      try {
+        const action = pickActionFromKeyboard();
+        await api('/api/game/tick?action=' + action, 'POST');
+      } finally {
+        tickBusy = false;
+      }
+    }, 100);
+
+    function updateUI() {
+      if (!snapshot) return;
+      document.getElementById('levelSelect').value = snapshot.levelKey;
+      document.getElementById('stateVal').textContent = snapshot.state;
+      const histText = snapshot.historyState ? ` • [H]=${snapshot.historyState}` : '';
+      document.getElementById('statusSub').textContent = `SessionStatus: ${snapshot.status}${histText}`;
+      document.getElementById('roundVal').textContent =
+        `Раунд ${snapshot.roundNumber} / Клонів: ${snapshot.clones.length} з ${snapshot.cloneLimit}`;
+      document.getElementById('cmdVal').textContent =
+        `Команд у поточному записі: ${snapshot.activeCommandCount}`;
+
+      const pct = Math.min(100, (snapshot.currentTick / snapshot.roundTickLimit) * 100);
+      document.getElementById('tickVal').textContent = `${snapshot.currentTick} / ${snapshot.roundTickLimit} тактів`;
+      document.getElementById('tickBar').style.width = pct + '%';
+
+      const recBadge = document.getElementById('recBadge');
+      if (snapshot.state === 'Simulating') {
+        recBadge.innerHTML = '<span class="rec-dot"></span> REC (Запис)';
+      } else if (snapshot.state === 'Paused') {
+        recBadge.textContent = '⏸ PAUSED [H]';
+      } else if (snapshot.state === 'LimitReached') {
+        recBadge.textContent = '⏱ ЧАС ВИЧЕРПАНО (натисніть E або R)';
+      } else if (snapshot.state === 'Completed') {
+        recBadge.textContent = '★ ПЕРЕМОГА';
+      } else if (snapshot.state === 'Failed') {
+        recBadge.textContent = '✖ ПОРАЗКА';
+      } else {
+        recBadge.textContent = snapshot.state;
+      }
+
+      const clonesEl = document.getElementById('clonesContainer');
+      if (snapshot.clones.length === 0) {
+        clonesEl.innerHTML = '<div style="font-size:0.84rem;color:var(--muted);">Поки немає клонів. Натисніть <strong>E</strong> або дочекайтеся ліміту часу, щоб зберегти запис для Клона #1.</div>';
+      } else {
+        clonesEl.innerHTML = snapshot.clones.map((c, idx) => {
+          const cPct = c.durationTicks > 0 ? Math.min(100, (c.currentTick / c.durationTicks) * 100) : 100;
+          const color = cloneColors[idx % cloneColors.length];
+          const statusLabel = c.finished ? 'Запис завершено (утримує позицію)' : `Дія: ${c.lastAction}`;
+          return `
+            <div class="clone-item">
+              <div class="clone-head">
+                <span style="color:${color};">Клон #${c.roundNumber} (${c.commandCount} команд)</span>
+                <span>${c.currentTick} / ${c.durationTicks} т.</span>
+              </div>
+              <div style="font-size:0.75rem;color:var(--muted);margin-top:2px;">${statusLabel}</div>
+              <div class="bar-bg"><div class="bar-fill" style="width:${cPct}%;background:${color};"></div></div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const ptPanel = document.getElementById('playthroughPanel');
+      if (snapshot.playthrough) {
+        ptPanel.style.display = 'block';
+        document.getElementById('pubStatus').textContent = snapshot.playthrough.status;
+        document.getElementById('checksumVal').textContent = snapshot.playthrough.checksum;
+        document.getElementById('publishBtn').disabled = snapshot.playthrough.status === 'Published';
+      } else {
+        ptPanel.style.display = 'none';
+      }
+
+      const logList = document.getElementById('logList');
+      logList.innerHTML = snapshot.history.slice().reverse().map(item => `<div>• ${item}</div>`).join('');
+
+      drawScene();
+    }
+
+    function drawScene() {
+      if (!snapshot || !snapshot.grid) return;
+      const rows = snapshot.height;
+      const cols = snapshot.width;
+      const tileSize = Math.floor(Math.min(canvas.width / cols, canvas.height / rows));
+      const offsetX = Math.floor((canvas.width - cols * tileSize) / 2);
+      const offsetY = Math.floor((canvas.height - rows * tileSize) / 2);
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const tile = snapshot.grid[r][c];
+          const px = offsetX + c * tileSize;
+          const py = offsetY + r * tileSize;
+
+          if (tile === 'WALL') {
+            ctx.fillStyle = '#28385e';
+            ctx.fillRect(px + 1, py + 1, tileSize - 2, tileSize - 2);
+            ctx.strokeStyle = '#3f568d';
+            ctx.strokeRect(px + 1, py + 1, tileSize - 2, tileSize - 2);
+          } else if (tile === 'START') {
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
+            ctx.fillRect(px + 4, py + 4, tileSize - 8, tileSize - 8);
+            ctx.fillStyle = '#7dd3fc';
+            ctx.font = 'bold 11px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('START', px + tileSize / 2, py + tileSize - 6);
+          } else if (tile === 'GOAL') {
+            ctx.fillStyle = 'rgba(34, 197, 94, 0.22)';
+            ctx.fillRect(px + 4, py + 4, tileSize - 8, tileSize - 8);
+            ctx.strokeStyle = '#22c55e';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(px + 4, py + 4, tileSize - 8, tileSize - 8);
+            ctx.lineWidth = 1;
+            ctx.fillStyle = '#86efac';
+            ctx.font = 'bold 12px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('G', px + tileSize / 2, py + tileSize / 2 + 4);
+          } else if (tile === 'SWITCH') {
+            ctx.fillStyle = snapshot.switchActive ? '#22c55e' : '#f59e0b';
+            ctx.fillRect(px + 6, py + tileSize - 10, tileSize - 12, 8);
+            ctx.fillStyle = '#fde68a';
+            ctx.font = 'bold 11px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('B', px + tileSize / 2, py + tileSize - 14);
+          } else if (tile === 'DOOR') {
+            if (!snapshot.switchActive) {
+              ctx.fillStyle = 'rgba(239, 68, 68, 0.72)';
+              ctx.fillRect(px + tileSize * 0.3, py + 2, tileSize * 0.4, tileSize - 4);
+              ctx.fillStyle = '#fecaca';
+              ctx.font = 'bold 11px sans-serif';
+              ctx.textAlign = 'center';
+              ctx.fillText('D', px + tileSize / 2, py + tileSize / 2 + 4);
+            } else {
+              ctx.strokeStyle = 'rgba(34, 197, 94, 0.45)';
+              ctx.setLineDash([4, 4]);
+              ctx.strokeRect(px + tileSize * 0.3, py + 2, tileSize * 0.4, tileSize - 4);
+              ctx.setLineDash([]);
+            }
+          } else {
+            ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+            ctx.strokeRect(px, py, tileSize, tileSize);
+          }
+        }
+      }
+
+      // Малюємо клонів із номерами та індивідуальним таймером над головою
+      snapshot.clones.forEach((clone, idx) => {
+        const row = (rows - 1) - clone.y;
+        const px = offsetX + clone.x * tileSize;
+        const py = offsetY + row * tileSize;
+        const color = cloneColors[idx % cloneColors.length];
+
+        ctx.globalAlpha = clone.finished ? 0.85 : 0.72;
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.roundRect(px + 6, py + 6, tileSize - 12, tileSize - 8, 6);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+
+        ctx.fillStyle = '#080d1a';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('#' + clone.roundNumber, px + tileSize / 2, py + tileSize / 2 + 5);
+
+        // Індивідуальна шкала таймера над клоном
+        const barW = tileSize - 8;
+        const frac = clone.durationTicks > 0 ? Math.min(1, clone.currentTick / clone.durationTicks) : 1;
+        ctx.fillStyle = '#091020';
+        ctx.fillRect(px + 4, py - 6, barW, 4);
+        ctx.fillStyle = color;
+        ctx.fillRect(px + 4, py - 6, barW * frac, 4);
+      });
+
+      // Малюємо персонажа гравця
+      const pRow = (rows - 1) - snapshot.player.y;
+      const ppx = offsetX + snapshot.player.x * tileSize;
+      const ppy = offsetY + pRow * tileSize;
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.roundRect(ppx + 5, ppy + 4, tileSize - 10, tileSize - 6, 7);
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.lineWidth = 1;
+      ctx.fillStyle = '#071224';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('P', ppx + tileSize / 2, ppy + tileSize / 2 + 4);
+
+      if (snapshot.state === 'Paused' || snapshot.state === 'LimitReached' || snapshot.state === 'Completed' || snapshot.state === 'Failed') {
+        ctx.fillStyle = 'rgba(8, 13, 26, 0.55)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 26px sans-serif';
+        ctx.textAlign = 'center';
+        const msg = snapshot.state === 'Paused' ? 'ПАУЗА (натисніть P для відновлення [H])'
+          : snapshot.state === 'LimitReached' ? 'ЧАС РАУНДУ ВИЧЕРПАНО (E — клон, R — перезапис)'
+          : snapshot.state === 'Completed' ? 'РІВЕНЬ ПРОЙДЕНО! Контрольна сума готова'
+          : 'СПРОБИ ВИЧЕРПАНО (N — нова гра)';
+        ctx.fillText(msg, canvas.width / 2, canvas.height / 2);
+      }
+    }
+
+    api('/api/game/state');
+  </script>
+</body>
+</html>

@@ -2,6 +2,7 @@
 _reference/
 *.zip
 *.html
+!coursework/app/src/main/resources/web/index.html
 Бали_за_лабораторні_МАПЗ.md
 Курсова_робота_зміст_вимоги_методичні_рекомендації.md
 Рекомендації_до_лабораторних_МАПЗ.md
