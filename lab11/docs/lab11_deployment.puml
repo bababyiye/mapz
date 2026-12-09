@@ -1,0 +1,50 @@
+@startuml
+' Діаграма розгортання конвеєра «модель → код → розгортання» (Лаб. 11)
+title Розгортання: робоче місце, GitLab CI/CD і середовище запуску «Clone Army»
+skinparam defaultFontName "DejaVu Sans"
+skinparam nodeBackgroundColor #F5F9FF
+skinparam nodeBorderColor #2F6DB5
+skinparam artifactBackgroundColor #FFFDF4
+skinparam databaseBackgroundColor #E9F6E9
+
+node "Компʼютер студента" as PC <<device>> {
+  node "VS Code / Google Antigravity" as IDE <<executionEnvironment>> {
+    artifact "репозиторій lab11/: models/, src/,\nAGENTS.md, Dockerfile,\ndocker-compose.yml, .gitlab-ci.yml" as Repo
+  }
+}
+
+cloud "ШІ-модель (Gemini / Antigravity)" as AI
+
+node "git.ztu.edu.ua" as GitLab <<server>> {
+  artifact "Git-репозиторій проєкту" as Origin
+  artifact "Конвеєр CI/CD\n(build → test → deploy)" as Pipeline
+  database "Container Registry\n(опційно за наявності)" as Registry
+}
+
+node "GitLab Runner" as Runner <<device>> {
+  node "Docker (executor)" as Executor <<executionEnvironment>> {
+    artifact "maven:3.9-eclipse-temurin-21\n(збирання, JUnit 5, JaCoCo)" as Maven
+    artifact "docker:27 + dind\n(образ, тестове розгортання)" as Dind
+  }
+}
+
+node "Середовище запуску (review / staging)" as Staging <<device>> {
+  node "Docker Engine" as Engine <<executionEnvironment>> {
+    node "контейнер app" as App <<container>> {
+      artifact "clone-army.jar\n(Java 21)" as Jar
+    }
+    node "контейнер db" as Db <<container>> {
+      database "PostgreSQL 16\nсхема clone_army" as PG
+    }
+  }
+}
+
+IDE ..> AI : запити агента\n(HTTPS)
+Repo --> Origin : git push\n(HTTPS / SSH)
+Origin --> Pipeline : запуск за комітом\n(lab11/.gitlab-ci.yml)
+Pipeline --> Runner : завдання (jobs)
+Dind ..> Registry : docker push (за наявності реєстру)
+Dind --> App : docker compose up -d --build\n(димовий тест /health і /sessions)
+Registry ..> App : docker pull
+Jar --> PG : JDBC, порт 5432
+@enduml

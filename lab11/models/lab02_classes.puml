@@ -1,0 +1,158 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam nodesep 110
+skinparam ranksep 90
+
+enum SessionStatus {
+  Ready
+  Running
+  Paused
+  RoundFinished
+  Completed
+  Failed
+}
+
+enum CommandType {
+  MoveLeft
+  MoveRight
+  Jump
+  Interact
+}
+
+enum PublicationStatus {
+  Local
+  Published
+  Rejected
+  Hidden
+}
+
+enum UserRole {
+  RegisteredPlayer
+  LevelDesigner
+  Administrator
+}
+
+interface Verifiable {
+  +computeChecksum(): String
+  +verifyChecksum(expected: String): boolean
+}
+
+abstract class SimulationEntity {
+  #entityId: int
+  #x: int
+  #y: int
+  +applyCommand(command: TimedCommand): void
+  +resetTo(startX: int, startY: int): void
+  +{abstract} step(tick: int): void
+}
+
+class PlayerCharacter {
+  -pendingAction: CommandType
+  -lastInputTick: int
+  -inputEnabled: boolean
+  +readInput(action: CommandType, tick: int): TimedCommand
+  +step(tick: int): void
+}
+
+class Clone {
+  -roundNumber: int
+  -nextCommandIndex: int
+  -finished: boolean
+  +step(tick: int): void
+  +hasFinished(): boolean
+}
+
+class GameSession {
+  -sessionId: UUID
+  -status: SessionStatus
+  -currentTick: int
+  -roundNumber: int
+  +start(): void
+  +advanceTick(): void
+  +pause(): void
+  +resume(): void
+  +restartRound(): void
+  +finishRound(): Recording
+  +complete(): Playthrough
+  +prepareNextRound(): void
+  +fail(): void
+  +computeChecksum(): String
+  +verifyChecksum(expected: String): boolean
+}
+
+class Level {
+  -levelId: UUID
+  -version: int
+  -tiles: List<String>
+  -roundTickLimit: int
+  -cloneLimit: int
+  +placeTile(x: int, y: int, tile: String): void
+  +isGoal(x: int, y: int): boolean
+}
+
+class Recording {
+  -recordingId: UUID
+  -roundNumber: int
+  -closed: boolean
+  +addCommand(tick: int, action: CommandType): void
+  +commandsAt(tick: int): List<TimedCommand>
+  ~close(): void
+}
+
+class TimedCommand {
+  -tick: int
+  -order: int
+  -action: CommandType
+  +getTick(): int
+  +getAction(): CommandType
+  +isExecutedAt(tick: int): boolean
+}
+
+class Playthrough {
+  -playthroughId: UUID
+  -levelVersion: int
+  -finalChecksum: String
+  -status: PublicationStatus
+  -publishedAt: Instant
+  +replay(level: Level): String
+  +publish(author: UserAccount): boolean
+  +hide(moderator: UserAccount): void
+  +computeChecksum(): String
+  +verifyChecksum(expected: String): boolean
+}
+
+class UserAccount {
+  -userId: UUID
+  -externalSubjectId: String
+  -displayName: String
+  -role: UserRole
+  +signIn(token: String): boolean
+  +canEditLevels(): boolean
+  +canModerate(): boolean
+}
+
+SimulationEntity <|-- PlayerCharacter
+SimulationEntity <|-- Clone
+Verifiable <|.. GameSession
+Verifiable <|.. Playthrough
+
+GameSession "1" *-- "1" PlayerCharacter
+GameSession "1" *-- "0..*" Clone
+Recording "1" *-- "0..*" TimedCommand
+GameSession "0..1" o-- "0..*" Recording
+
+GameSession "0..*" -- "1" Level : runs on >
+Clone "0..1" -- "1" Recording : replays >
+Playthrough "0..1" -- "1..*" Recording : refers to >
+Playthrough "0..*" -- "1" Level : completes >
+GameSession "0..1" -- "0..1" Playthrough : produces >
+UserAccount "0..1" -- "0..*" Playthrough : publishes >
+UserAccount "0..1" -- "0..*" Level : designs >
+
+GameSession ..> SessionStatus
+PlayerCharacter ..> CommandType
+Recording ..> CommandType
+TimedCommand ..> CommandType
+Playthrough ..> PublicationStatus
+UserAccount ..> UserRole
+@enduml

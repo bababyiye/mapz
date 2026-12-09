@@ -1,0 +1,41 @@
+@startuml
+!include <C4/C4_Component>
+
+title Компонентна діаграма контейнера ServerApplication (C4 Level 3)
+
+Container(desktopClient, "DesktopClient", "Java 21, JavaFX", "Клієнтський застосунок із локальним рушієм")
+ContainerDb(database, "PlaythroughDatabase", "PostgreSQL 16", "Метадані облікових записів, рівнів і проходжень")
+ContainerDb(objectStorage, "ReplayObjectStorage", "MinIO / S3-compatible", "JSON-карти рівнів та архіви Recording")
+System_Ext(authService, "AuthService", "OIDC / OAuth 2.0 провайдер")
+
+Container_Boundary(serverApi, "ServerApplication (Modular Monolith)") {
+  Component(apiGateway, "ApiGatewayModule", "HTTP REST Controllers\n[Ca=0, Ce=3, I=1.00]", "Маршрутизація REST-запитів, валідація DTO та перевірка контексту безпеки")
+  Component(publication, "PublicationModule", "Java Service\n[Ca=1, Ce=4, I=0.80]", "Публікація (UC8), модерація (UC10) та координація перевірки детермінованості (UC6)")
+  Component(levelCatalog, "LevelCatalogModule", "Java Service\n[Ca=2, Ce=2, I=0.50]", "Управління версіями рівнів, публікація карт автора (UC9) та видача каталогу")
+  Component(account, "AccountModule", "Java Service\n[Ca=2, Ce=1, I=0.33]", "Автентифікація (UC7), перевірка ролей UserAccount і керування правами")
+  Component(simulationCore, "SimulationCore", "Java Domain Library\n[Ca=2, Ce=0, I=0.00]", "Чисте детерміноване ядро: GameSession, SimulationEntity, Recording, Playthrough.replay(), Verifiable")
+  Component(storageAdapter, "StorageAdapter", "Repository / S3 Adapter\n[Ca=3, Ce=0, I=0.00]", "Уніфікований доступ до транзакційних метаданих БД та обʼєктного сховища")
+}
+
+Rel(desktopClient, apiGateway, "Надсилає запити каталогу, публікації, входу", "HTTPS (REST/JSON)")
+
+Rel(apiGateway, publication, "Передає запити публікації та модерації", "Java interface")
+Rel(apiGateway, levelCatalog, "Передає запити каталогу та оновлення рівнів", "Java interface")
+Rel(apiGateway, account, "Перевіряє токен і права користувача", "Java interface")
+
+Rel(publication, simulationCore, "Виконує replay(level) та verifyChecksum()", "Java interface")
+Rel(publication, levelCatalog, "Отримує рівень за levelId і version", "Java interface")
+Rel(publication, account, "Перевіряє роль автора / модератора", "Java interface")
+Rel(publication, storageAdapter, "Зберігає Playthrough і читає/пише Recording", "Java interface")
+
+Rel(levelCatalog, simulationCore, "Валідує структуру та ліміти Level", "Java interface")
+Rel(levelCatalog, storageAdapter, "Читає/записує метадані та файли рівнів", "Java interface")
+
+Rel(account, storageAdapter, "Читає/оновлює профілі UserAccount", "Java interface")
+
+Rel(account, authService, "Підтверджує JWT / токен", "HTTPS (OIDC)")
+Rel(storageAdapter, database, "Виконує SQL-запити метаданих", "JDBC / TCP")
+Rel(storageAdapter, objectStorage, "Завантажує та зберігає JSON-артефакти", "S3 API / HTTPS")
+
+LAYOUT_WITH_LEGEND()
+@enduml

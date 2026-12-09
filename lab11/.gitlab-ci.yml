@@ -1,0 +1,74 @@
+# Конвеєр CI/CD для git.ztu.edu.ua (Лаб. 11, шлях у налаштуваннях GitLab: lab11/.gitlab-ci.yml)
+# Етапи: build → test (JUnit + JaCoCo) → deploy (тестове розгортання docker compose + димовий тест)
+# Потрібен проєктний GitLab Runner із Docker executor і privileged = true (для Docker-in-Docker).
+
+stages: [build, test, deploy]
+
+variables:
+  MAVEN_OPTS: "-Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository"
+  MAVEN_CLI_OPTS: "--batch-mode --errors --no-transfer-progress"
+
+default:
+  image: maven:3.9-eclipse-temurin-21
+  cache:
+    key: maven-$CI_COMMIT_REF_SLUG
+    paths: [.m2/repository]
+
+build:
+  stage: build
+  script:
+    - cd lab11
+    - mvn $MAVEN_CLI_OPTS -DskipTests compile
+
+test:
+  stage: test
+  script:
+    - cd lab11
+    - mvn $MAVEN_CLI_OPTS verify
+    - |
+      LC_ALL=C awk -F, 'NR>1 {m+=$8; c+=$9} END {printf "Покриття рядків: %.1f%%\n", 100*c/(m+c)}' target/site/jacoco/jacoco.csv
+  coverage: '/Покриття рядків: (\d+\.\d+)%/'
+  artifacts:
+    when: always
+    reports:
+      junit: lab11/target/surefire-reports/TEST-*.xml
+    paths:
+      - lab11/target/site/jacoco/
+      - lab11/target/clone-army.jar
+    expire_in: 1 week
+
+deploy_review:
+  stage: deploy
+  image: docker:27
+  services: [docker:27-dind]
+  variables:
+    DOCKER_TLS_CERTDIR: "/certs"
+    DB_NAME: "clone_army"
+    DB_USER: "clone_army"
+    DB_PASSWORD: "${CI_JOB_TOKEN}"
+  environment:
+    name: review
+  script:
+    - docker compose -f lab11/docker-compose.yml up -d --build
+    - for i in $(seq 1 30); do wget -qO- http://docker:8080/health && break; sleep 2; done
+    - wget -qO- --post-data="" http://docker:8080/sessions/smoke-1/START
+    - wget -qO- --post-data="" http://docker:8080/sessions/smoke-1/COMMAND/MoveRight
+    - wget -qO- --post-data="" http://docker:8080/sessions/smoke-1/ADVANCE_TICK
+    - wget -qO- http://docker:8080/sessions/smoke-1 | grep -q '"state":"Simulating"'
+    - docker compose -f lab11/docker-compose.yml logs app
+  after_script:
+    - docker compose -f lab11/docker-compose.yml down -v
+
+publish_image:
+  stage: deploy
+  image: docker:27
+  services: [docker:27-dind]
+  variables:
+    DOCKER_TLS_CERTDIR: "/certs"
+  needs: [deploy_review]
+  script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+    - docker build -t "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA" -t "$CI_REGISTRY_IMAGE:latest" lab11
+    - docker push --all-tags "$CI_REGISTRY_IMAGE"
+  rules:
+    - if: $CI_REGISTRY && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
