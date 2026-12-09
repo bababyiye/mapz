@@ -1,0 +1,734 @@
+<?xml version="1.0" encoding="utf-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Lab10_CloneArmy_Definitions" targetNamespace="https://learn.ztu.edu.ua/mapz/lab10" exporter="MAPZ Lab10 BPMN Generator" exporterVersion="1.0">
+  <bpmn:message id="Msg_StartLevel" name="Обраний рівень і запуск сеансу"/>
+  <bpmn:message id="Msg_PublishPackage" name="Пакет проходження (Playthrough, Recording)"/>
+  <bpmn:message id="Msg_Verdict" name="Вердикт верифікації (Published / Rejected / Local)"/>
+  <bpmn:message id="Msg_PublishedNotify" name="Сповіщення про результат публікації"/>
+  <bpmn:message id="Msg_FailedNotify" name="Повідомлення про поразку"/>
+  <bpmn:collaboration id="Collaboration_CloneArmy">
+    <bpmn:participant id="Participant_Player" name="Гравець (Player / RegisteredPlayer)"/>
+    <bpmn:participant id="Participant_DesktopClient" name="DesktopClient" processRef="Process_DesktopClient"/>
+    <bpmn:participant id="Participant_ServerApp" name="ServerApplication" processRef="Process_ServerApp"/>
+    <bpmn:messageFlow id="m1" name="Вибір рівня і старт" sourceRef="Participant_Player" targetRef="id_SE_Client"/>
+    <bpmn:messageFlow id="m2" name="Пакет проходження (UC8)" sourceRef="id_T12" targetRef="id_SE_Server"/>
+    <bpmn:messageFlow id="m3" name="Вердикт верифікації" sourceRef="id_EE_Server" targetRef="id_ICE_Verdict"/>
+    <bpmn:messageFlow id="m4" name="Статус проходження" sourceRef="id_EE_Published" targetRef="Participant_Player"/>
+    <bpmn:messageFlow id="m5" name="Повідомлення про поразку" sourceRef="id_T10" targetRef="Participant_Player"/>
+  </bpmn:collaboration>
+  <bpmn:process id="Process_DesktopClient" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_Client">
+      <bpmn:lane id="Lane_ClientUI" name="Інтерфейс користувача та кеш">
+        <bpmn:flowNodeRef>id_SE_Client</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>id_XOR_MergeStart</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>id_T1</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>id_T2</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>id_T10</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>id_EE_Failed</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>id_T9b</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>id_T12</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>id_ICE_Verdict</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>id_T13</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>id_EE_Published</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_SimulationCore" name="Локальне ядро симуляції (SimulationCore)">
+        <bpmn:flowNodeRef>id_XOR_MergeTick</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>id_T3</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>id_XOR_Restart</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>id_T4</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>id_XOR_MaxRestarts</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>id_T5</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>id_T_FailRestart</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>id_XOR_TickEnd</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>id_T6</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>id_XOR_Goal</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>id_XOR_Clones</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>id_T7</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>id_T8</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>id_XOR_MergeFail</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>id_PG_Split</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>id_T9a</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>id_PG_Join</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>id_T11</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="id_SE_Client" name="Запит гри">
+      <bpmn:outgoing>fc1</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="med_SE_Client" messageRef="Msg_StartLevel"/>
+    </bpmn:startEvent>
+    <bpmn:exclusiveGateway id="id_XOR_MergeStart" name="">
+      <bpmn:incoming>fc1</bpmn:incoming>
+      <bpmn:incoming>fc10</bpmn:incoming>
+      <bpmn:incoming>fc19</bpmn:incoming>
+      <bpmn:outgoing>fc2</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="id_T1" name="Завантажити карту та початковий стан">
+      <bpmn:incoming>fc2</bpmn:incoming>
+      <bpmn:outgoing>fc3</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:userTask id="id_T2" name="Розпочати раунд та зчитати дію">
+      <bpmn:incoming>fc3</bpmn:incoming>
+      <bpmn:outgoing>fc4</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="id_XOR_MergeTick" name="">
+      <bpmn:incoming>fc4</bpmn:incoming>
+      <bpmn:incoming>fc14</bpmn:incoming>
+      <bpmn:outgoing>fc5</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="id_T3" name="Виконати такт: запис і крок клонів">
+      <bpmn:incoming>fc5</bpmn:incoming>
+      <bpmn:outgoing>fc6</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="id_XOR_Restart" name="Перезапуск раунду?">
+      <bpmn:incoming>fc6</bpmn:incoming>
+      <bpmn:outgoing>fc7</bpmn:outgoing>
+      <bpmn:outgoing>fc13</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:task id="id_T4" name="Відкинути незавершений запис">
+      <bpmn:incoming>fc7</bpmn:incoming>
+      <bpmn:outgoing>fc8</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="id_XOR_MaxRestarts" name="Ліміт перезапусків вичерпано?">
+      <bpmn:incoming>fc8</bpmn:incoming>
+      <bpmn:outgoing>fc9</bpmn:outgoing>
+      <bpmn:outgoing>fc11</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:task id="id_T5" name="Підготувати повтор (restartCount++)">
+      <bpmn:incoming>fc9</bpmn:incoming>
+      <bpmn:outgoing>fc10</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="id_T_FailRestart" name="Зафіксувати ліміт перезапусків">
+      <bpmn:incoming>fc11</bpmn:incoming>
+      <bpmn:outgoing>fc12</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="id_XOR_TickEnd" name="Ціль або currentTick = roundTickLimit?">
+      <bpmn:incoming>fc13</bpmn:incoming>
+      <bpmn:outgoing>fc14</bpmn:outgoing>
+      <bpmn:outgoing>fc15</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="id_T6" name="Закрити запис (recording.close())">
+      <bpmn:incoming>fc15</bpmn:incoming>
+      <bpmn:outgoing>fc16</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="id_XOR_Goal" name="Ціль досягнута?">
+      <bpmn:incoming>fc16</bpmn:incoming>
+      <bpmn:outgoing>fc17</bpmn:outgoing>
+      <bpmn:outgoing>fc24</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="id_XOR_Clones" name="Можна створити клона (roundNumber &lt;= cloneLimit)?">
+      <bpmn:incoming>fc17</bpmn:incoming>
+      <bpmn:outgoing>fc18</bpmn:outgoing>
+      <bpmn:outgoing>fc20</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="id_T7" name="Створити клона (roundNumber++)">
+      <bpmn:incoming>fc18</bpmn:incoming>
+      <bpmn:outgoing>fc19</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:task id="id_T8" name="Позначити рівень непройденим (Failed)">
+      <bpmn:incoming>fc20</bpmn:incoming>
+      <bpmn:outgoing>fc21</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="id_XOR_MergeFail" name="">
+      <bpmn:incoming>fc12</bpmn:incoming>
+      <bpmn:incoming>fc21</bpmn:incoming>
+      <bpmn:outgoing>fc22</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="id_T10" name="Повідомити гравця про поразку">
+      <bpmn:incoming>fc22</bpmn:incoming>
+      <bpmn:outgoing>fc23</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="id_EE_Failed" name="Сеанс завершено поразкою">
+      <bpmn:incoming>fc23</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:parallelGateway id="id_PG_Split" name="">
+      <bpmn:incoming>fc24</bpmn:incoming>
+      <bpmn:outgoing>fc25</bpmn:outgoing>
+      <bpmn:outgoing>fc26</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:serviceTask id="id_T9a" name="Обчислити контрольну суму (computeChecksum())">
+      <bpmn:incoming>fc25</bpmn:incoming>
+      <bpmn:outgoing>fc27</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:userTask id="id_T9b" name="Показати досягнення цілі">
+      <bpmn:incoming>fc26</bpmn:incoming>
+      <bpmn:outgoing>fc28</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:parallelGateway id="id_PG_Join" name="">
+      <bpmn:incoming>fc27</bpmn:incoming>
+      <bpmn:incoming>fc28</bpmn:incoming>
+      <bpmn:outgoing>fc29</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:serviceTask id="id_T11" name="Сформувати Playthrough [Local]">
+      <bpmn:incoming>fc29</bpmn:incoming>
+      <bpmn:outgoing>fc30</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sendTask id="id_T12" name="Надіслати проходження на публікацію">
+      <bpmn:incoming>fc30</bpmn:incoming>
+      <bpmn:outgoing>fc31</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:intermediateCatchEvent id="id_ICE_Verdict" name="Вердикт отримано">
+      <bpmn:incoming>fc31</bpmn:incoming>
+      <bpmn:outgoing>fc32</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="med_ICE_Verdict" messageRef="Msg_Verdict"/>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:serviceTask id="id_T13" name="Оновити локальний статус (Published / Rejected / Local)">
+      <bpmn:incoming>fc32</bpmn:incoming>
+      <bpmn:outgoing>fc33</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="id_EE_Published" name="Результат зафіксовано">
+      <bpmn:incoming>fc33</bpmn:incoming>
+      <bpmn:messageEventDefinition id="med_EE_Published" messageRef="Msg_PublishedNotify"/>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="fc1" sourceRef="id_SE_Client" targetRef="id_XOR_MergeStart"/>
+    <bpmn:sequenceFlow id="fc2" sourceRef="id_XOR_MergeStart" targetRef="id_T1"/>
+    <bpmn:sequenceFlow id="fc3" sourceRef="id_T1" targetRef="id_T2"/>
+    <bpmn:sequenceFlow id="fc4" sourceRef="id_T2" targetRef="id_XOR_MergeTick"/>
+    <bpmn:sequenceFlow id="fc5" sourceRef="id_XOR_MergeTick" targetRef="id_T3"/>
+    <bpmn:sequenceFlow id="fc6" sourceRef="id_T3" targetRef="id_XOR_Restart"/>
+    <bpmn:sequenceFlow id="fc7" sourceRef="id_XOR_Restart" targetRef="id_T4" name="так"/>
+    <bpmn:sequenceFlow id="fc8" sourceRef="id_T4" targetRef="id_XOR_MaxRestarts"/>
+    <bpmn:sequenceFlow id="fc9" sourceRef="id_XOR_MaxRestarts" targetRef="id_T5" name="ні (restartCount &lt; maxRestarts)"/>
+    <bpmn:sequenceFlow id="fc10" sourceRef="id_T5" targetRef="id_XOR_MergeStart"/>
+    <bpmn:sequenceFlow id="fc11" sourceRef="id_XOR_MaxRestarts" targetRef="id_T_FailRestart" name="так (ліміт вичерпано)"/>
+    <bpmn:sequenceFlow id="fc12" sourceRef="id_T_FailRestart" targetRef="id_XOR_MergeFail"/>
+    <bpmn:sequenceFlow id="fc13" sourceRef="id_XOR_Restart" targetRef="id_XOR_TickEnd" name="ні"/>
+    <bpmn:sequenceFlow id="fc14" sourceRef="id_XOR_TickEnd" targetRef="id_XOR_MergeTick" name="ні"/>
+    <bpmn:sequenceFlow id="fc15" sourceRef="id_XOR_TickEnd" targetRef="id_T6" name="так"/>
+    <bpmn:sequenceFlow id="fc16" sourceRef="id_T6" targetRef="id_XOR_Goal"/>
+    <bpmn:sequenceFlow id="fc17" sourceRef="id_XOR_Goal" targetRef="id_XOR_Clones" name="ні"/>
+    <bpmn:sequenceFlow id="fc18" sourceRef="id_XOR_Clones" targetRef="id_T7" name="так (roundNumber &lt;= cloneLimit)"/>
+    <bpmn:sequenceFlow id="fc19" sourceRef="id_T7" targetRef="id_XOR_MergeStart"/>
+    <bpmn:sequenceFlow id="fc20" sourceRef="id_XOR_Clones" targetRef="id_T8" name="ні (roundNumber &gt; cloneLimit)"/>
+    <bpmn:sequenceFlow id="fc21" sourceRef="id_T8" targetRef="id_XOR_MergeFail"/>
+    <bpmn:sequenceFlow id="fc22" sourceRef="id_XOR_MergeFail" targetRef="id_T10"/>
+    <bpmn:sequenceFlow id="fc23" sourceRef="id_T10" targetRef="id_EE_Failed"/>
+    <bpmn:sequenceFlow id="fc24" sourceRef="id_XOR_Goal" targetRef="id_PG_Split" name="так"/>
+    <bpmn:sequenceFlow id="fc25" sourceRef="id_PG_Split" targetRef="id_T9a"/>
+    <bpmn:sequenceFlow id="fc26" sourceRef="id_PG_Split" targetRef="id_T9b"/>
+    <bpmn:sequenceFlow id="fc27" sourceRef="id_T9a" targetRef="id_PG_Join"/>
+    <bpmn:sequenceFlow id="fc28" sourceRef="id_T9b" targetRef="id_PG_Join"/>
+    <bpmn:sequenceFlow id="fc29" sourceRef="id_PG_Join" targetRef="id_T11"/>
+    <bpmn:sequenceFlow id="fc30" sourceRef="id_T11" targetRef="id_T12"/>
+    <bpmn:sequenceFlow id="fc31" sourceRef="id_T12" targetRef="id_ICE_Verdict"/>
+    <bpmn:sequenceFlow id="fc32" sourceRef="id_ICE_Verdict" targetRef="id_T13"/>
+    <bpmn:sequenceFlow id="fc33" sourceRef="id_T13" targetRef="id_EE_Published"/>
+  </bpmn:process>
+  <bpmn:process id="Process_ServerApp" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_Server">
+      <bpmn:lane id="Lane_ApiCatalog" name="API та каталог (ApiGatewayModule / LevelCatalogModule)">
+        <bpmn:flowNodeRef>id_SE_Server</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>id_TS1</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>id_TS3</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>id_XOR_ServerMerge</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>id_EE_Server</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Verification" name="Сервіс верифікації та публікації (PublicationModule / SimulationCore)">
+        <bpmn:flowNodeRef>id_TS2</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>id_TM_Verify</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>id_TS5</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>id_XOR_Checksum</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>id_TS4</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="id_SE_Server" name="Отримано запит публікації">
+      <bpmn:outgoing>fs1</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="med_SE_Server" messageRef="Msg_PublishPackage"/>
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="id_TS1" name="Перевірити токен і завантажити карту рівня">
+      <bpmn:incoming>fs1</bpmn:incoming>
+      <bpmn:outgoing>fs2</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="id_TS2" name="Виконати replay(level) і звірити суму">
+      <bpmn:incoming>fs2</bpmn:incoming>
+      <bpmn:outgoing>fs3</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:boundaryEvent id="id_TM_Verify" name="Тайм-аут верифікації 5 с" attachedToRef="id_TS2" cancelActivity="true">
+      <bpmn:outgoing>fs4</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="ted_Verify">
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT5S</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:serviceTask id="id_TS5" name="Зафіксувати тайм-аут (статус Local)">
+      <bpmn:incoming>fs4</bpmn:incoming>
+      <bpmn:outgoing>fs9</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="id_XOR_Checksum" name="Контрольні суми збігаються?">
+      <bpmn:incoming>fs3</bpmn:incoming>
+      <bpmn:outgoing>fs5</bpmn:outgoing>
+      <bpmn:outgoing>fs6</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="id_TS3" name="Зберегти Playthrough [Published]">
+      <bpmn:incoming>fs5</bpmn:incoming>
+      <bpmn:outgoing>fs7</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="id_TS4" name="Позначити публікацію як Rejected">
+      <bpmn:incoming>fs6</bpmn:incoming>
+      <bpmn:outgoing>fs8</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="id_XOR_ServerMerge" name="">
+      <bpmn:incoming>fs7</bpmn:incoming>
+      <bpmn:incoming>fs8</bpmn:incoming>
+      <bpmn:incoming>fs9</bpmn:incoming>
+      <bpmn:outgoing>fs10</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="id_EE_Server" name="Надіслати вердикт клієнту">
+      <bpmn:incoming>fs10</bpmn:incoming>
+      <bpmn:messageEventDefinition id="med_EE_Server" messageRef="Msg_Verdict"/>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="fs1" sourceRef="id_SE_Server" targetRef="id_TS1"/>
+    <bpmn:sequenceFlow id="fs2" sourceRef="id_TS1" targetRef="id_TS2"/>
+    <bpmn:sequenceFlow id="fs3" sourceRef="id_TS2" targetRef="id_XOR_Checksum"/>
+    <bpmn:sequenceFlow id="fs4" sourceRef="id_TM_Verify" targetRef="id_TS5"/>
+    <bpmn:sequenceFlow id="fs5" sourceRef="id_XOR_Checksum" targetRef="id_TS3" name="так"/>
+    <bpmn:sequenceFlow id="fs6" sourceRef="id_XOR_Checksum" targetRef="id_TS4" name="ні"/>
+    <bpmn:sequenceFlow id="fs7" sourceRef="id_TS3" targetRef="id_XOR_ServerMerge"/>
+    <bpmn:sequenceFlow id="fs8" sourceRef="id_TS4" targetRef="id_XOR_ServerMerge"/>
+    <bpmn:sequenceFlow id="fs9" sourceRef="id_TS5" targetRef="id_XOR_ServerMerge"/>
+    <bpmn:sequenceFlow id="fs10" sourceRef="id_XOR_ServerMerge" targetRef="id_EE_Server"/>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_CloneArmy">
+      <bpmndi:BPMNShape id="Participant_Player_di" bpmnElement="Participant_Player" isHorizontal="true">
+        <dc:Bounds x="20" y="20" width="2440" height="60"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Participant_DesktopClient_di" bpmnElement="Participant_DesktopClient" isHorizontal="true">
+        <dc:Bounds x="20" y="110" width="2440" height="610"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_ClientUI_di" bpmnElement="Lane_ClientUI" isHorizontal="true">
+        <dc:Bounds x="50" y="110" width="2410" height="270"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_SimulationCore_di" bpmnElement="Lane_SimulationCore" isHorizontal="true">
+        <dc:Bounds x="50" y="380" width="2410" height="340"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Participant_ServerApp_di" bpmnElement="Participant_ServerApp" isHorizontal="true">
+        <dc:Bounds x="20" y="750" width="2440" height="380"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_ApiCatalog_di" bpmnElement="Lane_ApiCatalog" isHorizontal="true">
+        <dc:Bounds x="50" y="750" width="2410" height="170"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Verification_di" bpmnElement="Lane_Verification" isHorizontal="true">
+        <dc:Bounds x="50" y="920" width="2410" height="210"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="id_SE_Client_di" bpmnElement="id_SE_Client">
+        <dc:Bounds x="92" y="227" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="75" y="267" width="70" height="14"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="id_XOR_MergeStart_di" bpmnElement="id_XOR_MergeStart" isMarkerVisible="true">
+        <dc:Bounds x="185" y="220" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="id_T1_di" bpmnElement="id_T1">
+        <dc:Bounds x="285" y="210" width="130" height="70"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="id_T2_di" bpmnElement="id_T2">
+        <dc:Bounds x="455" y="210" width="130" height="70"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="id_XOR_MergeTick_di" bpmnElement="id_XOR_MergeTick" isMarkerVisible="true">
+        <dc:Bounds x="495" y="425" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="id_T3_di" bpmnElement="id_T3">
+        <dc:Bounds x="590" y="415" width="130" height="70"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="id_XOR_Restart_di" bpmnElement="id_XOR_Restart" isMarkerVisible="true">
+        <dc:Bounds x="765" y="425" width="50" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="735" y="400" width="110" height="20"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="id_T4_di" bpmnElement="id_T4">
+        <dc:Bounds x="725" y="520" width="130" height="70"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="id_XOR_MaxRestarts_di" bpmnElement="id_XOR_MaxRestarts" isMarkerVisible="true">
+        <dc:Bounds x="590" y="530" width="50" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="545" y="505" width="140" height="20"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="id_T5_di" bpmnElement="id_T5">
+        <dc:Bounds x="285" y="520" width="130" height="70"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="id_T_FailRestart_di" bpmnElement="id_T_FailRestart">
+        <dc:Bounds x="550" y="615" width="130" height="70"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="id_XOR_TickEnd_di" bpmnElement="id_XOR_TickEnd" isMarkerVisible="true">
+        <dc:Bounds x="875" y="425" width="50" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="830" y="480" width="140" height="27"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="id_T6_di" bpmnElement="id_T6">
+        <dc:Bounds x="975" y="415" width="130" height="70"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="id_XOR_Goal_di" bpmnElement="id_XOR_Goal" isMarkerVisible="true">
+        <dc:Bounds x="1155" y="425" width="50" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1130" y="400" width="100" height="14"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="id_XOR_Clones_di" bpmnElement="id_XOR_Clones" isMarkerVisible="true">
+        <dc:Bounds x="1155" y="530" width="50" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1210" y="500" width="160" height="27"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="id_T7_di" bpmnElement="id_T7">
+        <dc:Bounds x="975" y="520" width="130" height="70"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="id_T8_di" bpmnElement="id_T8">
+        <dc:Bounds x="1255" y="520" width="130" height="70"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="id_XOR_MergeFail_di" bpmnElement="id_XOR_MergeFail" isMarkerVisible="true">
+        <dc:Bounds x="1295" y="625" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="id_T10_di" bpmnElement="id_T10">
+        <dc:Bounds x="1400" y="155" width="130" height="70"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="id_EE_Failed_di" bpmnElement="id_EE_Failed">
+        <dc:Bounds x="1572" y="172" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1540" y="212" width="100" height="27"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="id_PG_Split_di" bpmnElement="id_PG_Split">
+        <dc:Bounds x="1265" y="425" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="id_T9a_di" bpmnElement="id_T9a">
+        <dc:Bounds x="1375" y="415" width="130" height="70"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="id_T9b_di" bpmnElement="id_T9b">
+        <dc:Bounds x="1375" y="290" width="130" height="70"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="id_PG_Join_di" bpmnElement="id_PG_Join">
+        <dc:Bounds x="1665" y="425" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="id_T11_di" bpmnElement="id_T11">
+        <dc:Bounds x="1765" y="415" width="130" height="70"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="id_T12_di" bpmnElement="id_T12">
+        <dc:Bounds x="1935" y="210" width="130" height="70"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="id_ICE_Verdict_di" bpmnElement="id_ICE_Verdict">
+        <dc:Bounds x="2122" y="227" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2095" y="195" width="90" height="27"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="id_T13_di" bpmnElement="id_T13">
+        <dc:Bounds x="2200" y="210" width="130" height="70"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="id_EE_Published_di" bpmnElement="id_EE_Published">
+        <dc:Bounds x="2362" y="227" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2335" y="267" width="90" height="27"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="id_SE_Server_di" bpmnElement="id_SE_Server">
+        <dc:Bounds x="1602" y="817" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1570" y="857" width="100" height="27"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="id_TS1_di" bpmnElement="id_TS1">
+        <dc:Bounds x="1685" y="800" width="130" height="70"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="id_TS2_di" bpmnElement="id_TS2">
+        <dc:Bounds x="1685" y="950" width="130" height="70"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="id_TM_Verify_di" bpmnElement="id_TM_Verify">
+        <dc:Bounds x="1797" y="1002" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1735" y="1042" width="100" height="27"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="id_TS5_di" bpmnElement="id_TS5">
+        <dc:Bounds x="1910" y="1040" width="130" height="70"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="id_XOR_Checksum_di" bpmnElement="id_XOR_Checksum" isMarkerVisible="true">
+        <dc:Bounds x="1950" y="960" width="50" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1895" y="932" width="160" height="14"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="id_TS3_di" bpmnElement="id_TS3">
+        <dc:Bounds x="2080" y="790" width="130" height="70"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="id_TS4_di" bpmnElement="id_TS4">
+        <dc:Bounds x="2080" y="950" width="130" height="70"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="id_XOR_ServerMerge_di" bpmnElement="id_XOR_ServerMerge" isMarkerVisible="true">
+        <dc:Bounds x="2265" y="810" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="id_EE_Server_di" bpmnElement="id_EE_Server">
+        <dc:Bounds x="2362" y="817" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2330" y="857" width="100" height="27"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="fc1_di" bpmnElement="fc1">
+        <di:waypoint x="128" y="245"/>
+        <di:waypoint x="185" y="245"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fc2_di" bpmnElement="fc2">
+        <di:waypoint x="235" y="245"/>
+        <di:waypoint x="285" y="245"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fc3_di" bpmnElement="fc3">
+        <di:waypoint x="415" y="245"/>
+        <di:waypoint x="455" y="245"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fc4_di" bpmnElement="fc4">
+        <di:waypoint x="520" y="280"/>
+        <di:waypoint x="520" y="425"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fc5_di" bpmnElement="fc5">
+        <di:waypoint x="545" y="450"/>
+        <di:waypoint x="590" y="450"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fc6_di" bpmnElement="fc6">
+        <di:waypoint x="720" y="450"/>
+        <di:waypoint x="765" y="450"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fc7_di" bpmnElement="fc7">
+        <di:waypoint x="790" y="475"/>
+        <di:waypoint x="790" y="520"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="795" y="490" width="24" height="14"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fc8_di" bpmnElement="fc8">
+        <di:waypoint x="725" y="555"/>
+        <di:waypoint x="640" y="555"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fc9_di" bpmnElement="fc9">
+        <di:waypoint x="590" y="555"/>
+        <di:waypoint x="415" y="555"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="440" y="535" width="145" height="14"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fc10_di" bpmnElement="fc10">
+        <di:waypoint x="285" y="555"/>
+        <di:waypoint x="210" y="555"/>
+        <di:waypoint x="210" y="270"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fc11_di" bpmnElement="fc11">
+        <di:waypoint x="615" y="580"/>
+        <di:waypoint x="615" y="615"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="620" y="590" width="120" height="14"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fc12_di" bpmnElement="fc12">
+        <di:waypoint x="680" y="650"/>
+        <di:waypoint x="1295" y="650"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fc13_di" bpmnElement="fc13">
+        <di:waypoint x="815" y="450"/>
+        <di:waypoint x="875" y="450"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="835" y="432" width="20" height="14"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fc14_di" bpmnElement="fc14">
+        <di:waypoint x="900" y="425"/>
+        <di:waypoint x="900" y="395"/>
+        <di:waypoint x="520" y="395"/>
+        <di:waypoint x="520" y="425"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="700" y="382" width="20" height="14"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fc15_di" bpmnElement="fc15">
+        <di:waypoint x="925" y="450"/>
+        <di:waypoint x="975" y="450"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="940" y="432" width="24" height="14"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fc16_di" bpmnElement="fc16">
+        <di:waypoint x="1105" y="450"/>
+        <di:waypoint x="1155" y="450"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fc17_di" bpmnElement="fc17">
+        <di:waypoint x="1180" y="475"/>
+        <di:waypoint x="1180" y="530"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1185" y="495" width="20" height="14"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fc18_di" bpmnElement="fc18">
+        <di:waypoint x="1155" y="555"/>
+        <di:waypoint x="1105" y="555"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1112" y="535" width="40" height="14"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fc19_di" bpmnElement="fc19">
+        <di:waypoint x="1040" y="590"/>
+        <di:waypoint x="1040" y="705"/>
+        <di:waypoint x="160" y="705"/>
+        <di:waypoint x="160" y="232"/>
+        <di:waypoint x="185" y="232"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fc20_di" bpmnElement="fc20">
+        <di:waypoint x="1205" y="555"/>
+        <di:waypoint x="1255" y="555"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1215" y="535" width="25" height="14"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fc21_di" bpmnElement="fc21">
+        <di:waypoint x="1320" y="590"/>
+        <di:waypoint x="1320" y="625"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fc22_di" bpmnElement="fc22">
+        <di:waypoint x="1345" y="650"/>
+        <di:waypoint x="1545" y="650"/>
+        <di:waypoint x="1545" y="260"/>
+        <di:waypoint x="1465" y="260"/>
+        <di:waypoint x="1465" y="225"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fc23_di" bpmnElement="fc23">
+        <di:waypoint x="1530" y="190"/>
+        <di:waypoint x="1572" y="190"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fc24_di" bpmnElement="fc24">
+        <di:waypoint x="1205" y="450"/>
+        <di:waypoint x="1265" y="450"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1225" y="432" width="24" height="14"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fc25_di" bpmnElement="fc25">
+        <di:waypoint x="1315" y="450"/>
+        <di:waypoint x="1375" y="450"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fc26_di" bpmnElement="fc26">
+        <di:waypoint x="1290" y="425"/>
+        <di:waypoint x="1290" y="325"/>
+        <di:waypoint x="1375" y="325"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fc27_di" bpmnElement="fc27">
+        <di:waypoint x="1505" y="450"/>
+        <di:waypoint x="1665" y="450"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fc28_di" bpmnElement="fc28">
+        <di:waypoint x="1505" y="325"/>
+        <di:waypoint x="1690" y="325"/>
+        <di:waypoint x="1690" y="425"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fc29_di" bpmnElement="fc29">
+        <di:waypoint x="1715" y="450"/>
+        <di:waypoint x="1765" y="450"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fc30_di" bpmnElement="fc30">
+        <di:waypoint x="1895" y="450"/>
+        <di:waypoint x="1915" y="450"/>
+        <di:waypoint x="1915" y="245"/>
+        <di:waypoint x="1935" y="245"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fc31_di" bpmnElement="fc31">
+        <di:waypoint x="2065" y="245"/>
+        <di:waypoint x="2122" y="245"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fc32_di" bpmnElement="fc32">
+        <di:waypoint x="2158" y="245"/>
+        <di:waypoint x="2200" y="245"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fc33_di" bpmnElement="fc33">
+        <di:waypoint x="2330" y="245"/>
+        <di:waypoint x="2362" y="245"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fs1_di" bpmnElement="fs1">
+        <di:waypoint x="1638" y="835"/>
+        <di:waypoint x="1685" y="835"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fs2_di" bpmnElement="fs2">
+        <di:waypoint x="1750" y="870"/>
+        <di:waypoint x="1750" y="950"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fs3_di" bpmnElement="fs3">
+        <di:waypoint x="1815" y="985"/>
+        <di:waypoint x="1950" y="985"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fs4_di" bpmnElement="fs4">
+        <di:waypoint x="1815" y="1038"/>
+        <di:waypoint x="1815" y="1075"/>
+        <di:waypoint x="1910" y="1075"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fs5_di" bpmnElement="fs5">
+        <di:waypoint x="1975" y="960"/>
+        <di:waypoint x="1975" y="825"/>
+        <di:waypoint x="2080" y="825"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1980" y="880" width="24" height="14"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fs6_di" bpmnElement="fs6">
+        <di:waypoint x="2000" y="985"/>
+        <di:waypoint x="2080" y="985"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2030" y="967" width="20" height="14"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fs7_di" bpmnElement="fs7">
+        <di:waypoint x="2210" y="835"/>
+        <di:waypoint x="2265" y="835"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fs8_di" bpmnElement="fs8">
+        <di:waypoint x="2210" y="985"/>
+        <di:waypoint x="2290" y="985"/>
+        <di:waypoint x="2290" y="860"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fs9_di" bpmnElement="fs9">
+        <di:waypoint x="2040" y="1075"/>
+        <di:waypoint x="2245" y="1075"/>
+        <di:waypoint x="2245" y="845"/>
+        <di:waypoint x="2265" y="845"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fs10_di" bpmnElement="fs10">
+        <di:waypoint x="2315" y="835"/>
+        <di:waypoint x="2362" y="835"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="m1_di" bpmnElement="m1">
+        <di:waypoint x="110" y="80"/>
+        <di:waypoint x="110" y="227"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="65" y="92" width="130" height="14"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="m2_di" bpmnElement="m2">
+        <di:waypoint x="2000" y="280"/>
+        <di:waypoint x="2000" y="735"/>
+        <di:waypoint x="1620" y="735"/>
+        <di:waypoint x="1620" y="817"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1735" y="715" width="160" height="14"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="m3_di" bpmnElement="m3">
+        <di:waypoint x="2380" y="817"/>
+        <di:waypoint x="2380" y="735"/>
+        <di:waypoint x="2140" y="735"/>
+        <di:waypoint x="2140" y="263"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2185" y="715" width="145" height="14"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="m4_di" bpmnElement="m4">
+        <di:waypoint x="2380" y="227"/>
+        <di:waypoint x="2380" y="80"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2240" y="92" width="130" height="14"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="m5_di" bpmnElement="m5">
+        <di:waypoint x="1465" y="155"/>
+        <di:waypoint x="1465" y="80"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1325" y="92" width="135" height="14"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
